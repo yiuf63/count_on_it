@@ -1,0 +1,6 @@
+{
+  "appTitle": "count_on_it",
+  "@appTitle": {
+    "description": "The title of the application"
+  }
+}
