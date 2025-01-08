@@ -23,8 +23,17 @@ class MyApp extends StatelessWidget {
     // The ListenableBuilder Widget listens to the SettingsController for changes.
     // Whenever the user updates their settings, the MaterialApp is rebuilt.
     return MaterialApp(
-      // delete debug banner
-      debugShowCheckedModeBanner: false,
-    );
+        // delete debug banner
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+            appBar: AppBar(
+              centerTitle: true,
+              title: Text('Bujo', style: TextStyle(color: Colors.black)),
+            ),
+            body: Container(
+              child: Center(
+                child: Text('Welcome to Bujo!'),
+              ),
+            )));
   }
 }
