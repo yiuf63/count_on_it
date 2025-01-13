@@ -37,3 +37,150 @@ class MyApp extends StatelessWidget {
             )));
   }
 }
+
+class One extends StatelessWidget {
+  const One({
+    super.key,
+    required this.settingsController,
+  });
+  final SettingsController settingsController;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        appBar: AppBar(
+          title: Text("data"),
+          backgroundColor: Colors.teal,
+          elevation: 0,
+          leading: Icon(Icons.menu),
+          actions: [
+            Icon(Icons.search),
+            Icon(Icons.more_vert),
+            IconButton(onPressed: () {}, icon: Icon(Icons.logout))
+          ],
+        ),
+        backgroundColor: Colors.purple,
+        body: Center(
+          child: Container(
+            height: 200,
+            width: 200,
+            padding: EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.blue,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text("data"),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Two extends StatelessWidget {
+  const Two({
+    super.key,
+    required this.settingsController,
+  });
+  final SettingsController settingsController;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+          appBar: AppBar(
+            title: Text("data"),
+            backgroundColor: Colors.teal,
+            elevation: 0,
+            leading: Icon(Icons.menu),
+            actions: [
+              Icon(Icons.search),
+              Icon(Icons.more_vert),
+              IconButton(onPressed: () {}, icon: Icon(Icons.logout))
+            ],
+          ),
+          backgroundColor: Colors.purple,
+          body: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Container(
+                  height: 200,
+                  width: 200,
+                  color: Colors.blue,
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  height: 200,
+                  color: Colors.green,
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  height: 200,
+                  width: 200,
+                  color: Colors.blue,
+                ),
+              )
+            ],
+          )),
+    );
+  }
+}
+
+class New extends StatelessWidget {
+  const New({
+    super.key,
+    required this.settingsController,
+  });
+  final SettingsController settingsController;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+          appBar: AppBar(
+            title: Text("data"),
+            backgroundColor: Colors.teal,
+            elevation: 0,
+            leading: Icon(Icons.menu),
+            actions: [
+              Icon(Icons.search),
+              Icon(Icons.more_vert),
+              IconButton(onPressed: () {}, icon: Icon(Icons.logout))
+            ],
+          ),
+          backgroundColor: Colors.purple,
+          body: ListView(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 400,
+                  width: 200,
+                  color: Colors.blue,
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  height: 400,
+                  color: Colors.green,
+                ),
+              ),
+              Expanded(
+                child: Container(
+                  height: 800,
+                  width: 200,
+                  color: Colors.blue,
+                ),
+              )
+            ],
+          )),
+    );
+  }
+}
+/// ListView GridView
