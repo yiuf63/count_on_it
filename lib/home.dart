@@ -23,10 +23,10 @@ class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
-  _MyHomePageState createState() => _MyHomePageState();
+  State<HomePage> createState() => _MyHomePageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
+class _MyHomePageState extends State<HomePage> {
   // 用于存储列表项的列表
   List<String> items = [];
 
