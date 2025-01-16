@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(CountApp());
-}
-
+ 
 class CountApp extends StatelessWidget {
   const CountApp({super.key});
 
