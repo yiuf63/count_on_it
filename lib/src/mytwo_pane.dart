@@ -1,11 +1,21 @@
 // Copyright 2019 The Flutter team. All rights reserved.
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
-// https://github.com/flutter/gallery
+
 import 'dart:ui';
 import 'package:dual_screen/dual_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/gallery_localizations.dart';
+
+void main() {
+  runApp(MaterialApp(
+    home: Scaffold(
+      body: TwoPaneDemo(
+        restorationId: 'restorationId',
+        type: TwoPaneDemoType.foldable,
+      ),
+    ),
+  ));
+}
 
 enum TwoPaneDemoType {
   foldable,
@@ -80,7 +90,7 @@ class TwoPaneDemoState extends State<TwoPaneDemo> with RestorationMixin {
   }
 }
 
-class ListPane extends StatelessWidget {
+class ListPane extends StatefulWidget {
   final ValueChanged<int> onSelect;
   final int selectedIndex;
 
@@ -91,29 +101,42 @@ class ListPane extends StatelessWidget {
   });
 
   @override
+  ListPaneState createState() => ListPaneState();
+}
+
+class ListPaneState extends State<ListPane> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: Text(GalleryLocalizations.of(context)!.demoTwoPaneList),
+        title: Text("left title"),
       ),
       body: Scrollbar(
+        controller: _scrollController, // 传递 ScrollController
         child: ListView(
+          controller: _scrollController, // 传递 ScrollController
           restorationId: 'list_demo_list_view',
           padding: const EdgeInsets.symmetric(vertical: 8),
           children: [
             for (int index = 1; index < 21; index++)
               ListTile(
                 onTap: () {
-                  onSelect(index);
+                  widget.onSelect(index);
                 },
-                selected: selectedIndex == index,
+                selected: widget.selectedIndex == index,
                 leading: ExcludeSemantics(
                   child: CircleAvatar(child: Text('$index')),
                 ),
-                title: Text(
-                  GalleryLocalizations.of(context)!.demoTwoPaneItem(index),
-                ),
+                title: Text("114"),
               ),
           ],
         ),
@@ -140,19 +163,12 @@ class DetailsPane extends StatelessWidget {
         leading: onClose == null
             ? null
             : IconButton(icon: const Icon(Icons.close), onPressed: onClose),
-        title: Text(
-          GalleryLocalizations.of(context)!.demoTwoPaneDetails,
-        ),
+        title: Text("Title"),
       ),
       body: Container(
         color: const Color(0xfffafafa),
         child: Center(
-          child: Text(
-            selectedIndex == -1
-                ? GalleryLocalizations.of(context)!.demoTwoPaneSelectItem
-                : GalleryLocalizations.of(context)!
-                    .demoTwoPaneItemDetails(selectedIndex),
-          ),
+          child: Text(selectedIndex == -1 ? "-1" : "$selectedIndex"),
         ),
       ),
     );
