@@ -3,9 +3,26 @@ import 'package:provider/provider.dart';
 import 'package:count_on_it/src/vat_view_model.dart';
 import 'package:flutter/services.dart';
 import 'package:count_on_it/src/widgets/vat_result_card.dart';
+import 'package:count_on_it/src/widgets/ocr_scanner_view.dart';
+import 'package:count_on_it/src/widgets/ocr_result_dialog.dart';
+import 'package:count_on_it/src/api/ocr_parser.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
-class VATCalculatorView extends StatelessWidget {
+class VATCalculatorView extends StatefulWidget {
   const VATCalculatorView({super.key});
+
+  @override
+  State<VATCalculatorView> createState() => _VATCalculatorViewState();
+}
+
+class _VATCalculatorViewState extends State<VATCalculatorView> {
+  final TextEditingController _amountController = TextEditingController();
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +36,13 @@ class VATCalculatorView extends StatelessWidget {
       ),
       body: Consumer<VATViewModel>(
         builder: (context, viewModel, child) {
-          return Padding(
+          // 同步输入框文字（如果 ViewModel 发生变化）
+          if (viewModel.totalAmount.toString() != _amountController.text &&
+              viewModel.totalAmount != 0) {
+            _amountController.text = viewModel.totalAmount.toStringAsFixed(2);
+          }
+
+          return SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,15 +64,26 @@ class VATCalculatorView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '总金额 (含税)',
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.secondary,
-                fontWeight: FontWeight.bold,
-              ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '总金额 (含税)',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.secondary,
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.camera_alt_outlined),
+              onPressed: () => _startOCRFlow(context, viewModel),
+              tooltip: '扫描小票',
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         TextField(
+          controller: _amountController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: Theme.of(context).textTheme.displaySmall,
           decoration: const InputDecoration(
@@ -67,6 +101,68 @@ class VATCalculatorView extends StatelessWidget {
         ),
         const Divider(thickness: 2),
       ],
+    );
+  }
+
+  Future<void> _startOCRFlow(BuildContext context, VATViewModel viewModel) async {
+    // 1. 打开相机拍摄小票
+    final String? imagePath = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const OCRScannerView()),
+    );
+
+    if (imagePath == null) return;
+
+    // 2. 执行 OCR 识别
+    if (!context.mounted) return;
+    _showLoading(context, '正在识别...');
+
+    try {
+      final inputImage = InputImage.fromFilePath(imagePath);
+      final textRecognizer = TextRecognizer(script: TextRecognitionScript.chinese);
+      final RecognizedText recognizedText = await textRecognizer.processImage(inputImage);
+      await textRecognizer.close();
+
+      // 3. 解析文本提取金额
+      final parser = OCRParser();
+      final double extractedAmount = parser.parseTotalAmount(recognizedText.text);
+
+      // 4. 关闭加载提示并弹出核对框
+      if (!context.mounted) return;
+      Navigator.pop(context); // Close loading
+
+      if (!context.mounted) return;
+      final double? confirmedAmount = await showDialog<double>(
+        context: context,
+        builder: (_) => OCRResultDialog(initialAmount: extractedAmount),
+      );
+
+      if (confirmedAmount != null && context.mounted) {
+        viewModel.setTotalAmount(confirmedAmount);
+        _amountController.text = confirmedAmount.toStringAsFixed(2);
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // Close loading
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('识别失败: $e')),
+      );
+    }
+  }
+
+  void _showLoading(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 24),
+            Text(message),
+          ],
+        ),
+      ),
     );
   }
 
