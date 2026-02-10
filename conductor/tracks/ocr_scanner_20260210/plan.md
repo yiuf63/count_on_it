@@ -14,9 +14,9 @@
     - [x] 编写测试用例验证不同格式小票的解析准确性
 - [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
-## Phase 3: UI 联通与结果反馈
+## Phase 3: UI 联通与结果反馈 [checkpoint: 8022729]
 - [x] Task: 实现扫描结果确认浮层 f18f4f9
-    - [ ] 展示识别出的金额，并提供“重新扫描”和“确认”按钮
+    - [x] 展示识别出的金额，并提供“重新扫描”和“确认”按钮
 - [x] Task: 与首页计算器模型联通 169144e
-    - [ ] 确认后自动将数值同步到 `VATViewModel`
-- [ ] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+    - [x] 确认后自动将数值同步到 `VATViewModel`
+- [x] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
