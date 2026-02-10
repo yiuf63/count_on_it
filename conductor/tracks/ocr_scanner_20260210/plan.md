@@ -17,6 +17,6 @@
 ## Phase 3: UI 联通与结果反馈
 - [x] Task: 实现扫描结果确认浮层 f18f4f9
     - [ ] 展示识别出的金额，并提供“重新扫描”和“确认”按钮
-- [ ] Task: 与首页计算器模型联通
+- [x] Task: 与首页计算器模型联通 169144e
     - [ ] 确认后自动将数值同步到 `VATViewModel`
 - [ ] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
