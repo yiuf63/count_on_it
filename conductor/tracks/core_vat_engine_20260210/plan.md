@@ -14,7 +14,7 @@
     - [x] 编写 Widget 测试验证结果显示准确性
 - [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
-## Phase 3: 深度溯源与逻辑展示
-- [ ] Task: 实现计算逻辑详情页
-    - [ ] 提供公式说明的弹出层或二级页面
-- [ ] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+## Phase 3: 深度溯源与逻辑展示 [checkpoint: ee1f769]
+- [x] Task: 实现计算逻辑详情页 d537630
+    - [x] 提供公式说明的弹出层或二级页面
+- [x] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
