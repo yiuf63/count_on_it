@@ -6,13 +6,13 @@
     - [x] 配置 iOS (Info.plist) 和 Android (AndroidManifest.xml) 的权限
 - [x] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
-## Phase 2: 相机与文本识别逻辑实现
+## Phase 2: 相机与文本识别逻辑实现 [checkpoint: 4a09f17]
 - [x] Task: 实现相机取景器 Widget db853f9
-    - [ ] 编写基础相机预览界面
+    - [x] 编写基础相机预览界面
 - [x] Task: 实现 OCR 文本解析器逻辑 1bf89ea
-    - [ ] 编写针对“合计/金额”等关键字的匹配算法
-    - [ ] 编写测试用例验证不同格式小票的解析准确性
-- [ ] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+    - [x] 编写针对“合计/金额”等关键字的匹配算法
+    - [x] 编写测试用例验证不同格式小票的解析准确性
+- [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ## Phase 3: UI 联通与结果反馈
 - [ ] Task: 实现扫描结果确认浮层
