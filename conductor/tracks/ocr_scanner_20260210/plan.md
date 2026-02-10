@@ -9,7 +9,7 @@
 ## Phase 2: 相机与文本识别逻辑实现
 - [x] Task: 实现相机取景器 Widget db853f9
     - [ ] 编写基础相机预览界面
-- [ ] Task: 实现 OCR 文本解析器逻辑
+- [x] Task: 实现 OCR 文本解析器逻辑 1bf89ea
     - [ ] 编写针对“合计/金额”等关键字的匹配算法
     - [ ] 编写测试用例验证不同格式小票的解析准确性
 - [ ] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
