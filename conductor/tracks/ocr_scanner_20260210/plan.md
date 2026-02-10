@@ -1,10 +1,10 @@
 # Implementation Plan: 发票/小票 OCR 识别
 
-## Phase 1: 技术栈扩展与环境准备
+## Phase 1: 技术栈扩展与环境准备 [checkpoint: f987bc9]
 - [x] Task: 更新 `tech-stack.md` 并集成 OCR 相关依赖 2f9bb21
-    - [ ] 添加 `google_mlkit_text_recognition` 和 `camera` 到 `pubspec.yaml`
-    - [ ] 配置 iOS (Info.plist) 和 Android (AndroidManifest.xml) 的权限
-- [ ] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+    - [x] 添加 `google_mlkit_text_recognition` 和 `camera` 到 `pubspec.yaml`
+    - [x] 配置 iOS (Info.plist) 和 Android (AndroidManifest.xml) 的权限
+- [x] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ## Phase 2: 相机与文本识别逻辑实现
 - [ ] Task: 实现相机取景器 Widget
