@@ -6,6 +6,8 @@
 
 ## 开发库与依赖
 - **状态管理**: `provider` - 选型理由：官方推荐的简单状态管理方案，符合项目目前的快速开发需求。
+- **OCR 识别**: `google_mlkit_text_recognition` - 选型理由：提供高效的设备端文本识别能力。
+- **相机控制**: `camera` - 选型理由：Flutter 官方提供的相机插件，支持深度自定义取景器。
 - **UI 组件库**:
     - `fluent_ui`: 提供 Windows 风格的交互体验。
     - `flutter_platform_widgets`: 确保在 iOS 和 Android 上呈现原生外观。
