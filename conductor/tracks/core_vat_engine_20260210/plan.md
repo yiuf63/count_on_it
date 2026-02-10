@@ -1,7 +1,7 @@
 # Implementation Plan: 核心增值税计算引擎及基础价税分离界面
 
 ## Phase 1: 核心计算逻辑实现
-- [ ] Task: 实现 VAT 计算引擎逻辑
+- [x] Task: 实现 VAT 计算引擎逻辑 3e13462
     - [ ] 编写核心计算函数单元测试（覆盖不同税率及极端金额）
     - [ ] 实现基础计算模型，处理财务精度
 - [ ] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
