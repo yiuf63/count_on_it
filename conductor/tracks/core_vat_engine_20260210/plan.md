@@ -3,7 +3,7 @@
 ## Phase 1: 核心计算逻辑实现
 - [x] Task: 实现 VAT 计算引擎逻辑 3e13462
     - [ ] 编写核心计算函数单元测试（覆盖不同税率及极端金额）
-    - [ ] 实现基础计算模型，处理财务精度
+    - [x] 实现基础计算模型，处理财务精度 ac0a0d4
 - [ ] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ## Phase 2: 基础 UI 搭建
