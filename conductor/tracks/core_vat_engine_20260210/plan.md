@@ -6,13 +6,13 @@
     - [x] 实现基础计算模型，处理财务精度 ac0a0d4
 - [x] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
-## Phase 2: 基础 UI 搭建
-- [ ] Task: 设计并实现输入与税率选择界面
-    - [ ] 编写 Widget 测试验证税率切换逻辑
-    - [ ] 实现符合现代简约风格的输入控件
-- [ ] Task: 实现结果展示组件（含占比显示）
-    - [ ] 编写 Widget 测试验证结果显示准确性
-- [ ] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+## Phase 2: 基础 UI 搭建 [checkpoint: fb612b8]
+- [x] Task: 设计并实现输入与税率选择界面 9117aa2
+    - [x] 编写 Widget 测试验证税率切换逻辑
+    - [x] 实现符合现代简约风格的输入控件
+- [x] Task: 实现结果展示组件（含占比显示） 235edd3
+    - [x] 编写 Widget 测试验证结果显示准确性
+- [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ## Phase 3: 深度溯源与逻辑展示
 - [ ] Task: 实现计算逻辑详情页
