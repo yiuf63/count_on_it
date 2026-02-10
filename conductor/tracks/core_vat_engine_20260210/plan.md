@@ -1,0 +1,20 @@
+# Implementation Plan: 核心增值税计算引擎及基础价税分离界面
+
+## Phase 1: 核心计算逻辑实现
+- [ ] Task: 实现 VAT 计算引擎逻辑
+    - [ ] 编写核心计算函数单元测试（覆盖不同税率及极端金额）
+    - [ ] 实现基础计算模型，处理财务精度
+- [ ] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
+
+## Phase 2: 基础 UI 搭建
+- [ ] Task: 设计并实现输入与税率选择界面
+    - [ ] 编写 Widget 测试验证税率切换逻辑
+    - [ ] 实现符合现代简约风格的输入控件
+- [ ] Task: 实现结果展示组件（含占比显示）
+    - [ ] 编写 Widget 测试验证结果显示准确性
+- [ ] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+
+## Phase 3: 深度溯源与逻辑展示
+- [ ] Task: 实现计算逻辑详情页
+    - [ ] 提供公式说明的弹出层或二级页面
+- [ ] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
