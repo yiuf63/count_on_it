@@ -7,7 +7,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
 ## Phase 2: 相机与文本识别逻辑实现
-- [ ] Task: 实现相机取景器 Widget
+- [x] Task: 实现相机取景器 Widget db853f9
     - [ ] 编写基础相机预览界面
 - [ ] Task: 实现 OCR 文本解析器逻辑
     - [ ] 编写针对“合计/金额”等关键字的匹配算法
