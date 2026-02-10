@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:count_on_it/src/api/vat_calculator.dart';
+import 'package:count_on_it/src/vat_details_view.dart';
 
 class VATResultCard extends StatelessWidget {
   final VATResult result;
@@ -44,6 +45,19 @@ class VATResultCard extends StatelessWidget {
               _buildResultItem(context, '不含税金额', '¥ ${result.netAmount.toStringAsFixed(2)}'),
               _buildResultItem(context, '税占比', '${((result.vatAmount / result.totalAmount) * 100).toStringAsFixed(1)}%'),
             ],
+          ),
+          const SizedBox(height: 24),
+          const Divider(color: Colors.white24),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => VATDetailsView(result: result)),
+              );
+            },
+            icon: const Icon(Icons.info_outline, color: Colors.white),
+            label: const Text('查看计算逻辑与溯源', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
