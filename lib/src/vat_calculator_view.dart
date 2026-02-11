@@ -15,6 +15,15 @@ class VATCalculatorView extends StatefulWidget {
   State<VATCalculatorView> createState() => _VATCalculatorViewState();
 }
 
+import 'package:count_on_it/src/tax_footprint_view.dart';
+
+class VATCalculatorView extends StatefulWidget {
+  const VATCalculatorView({super.key});
+
+  @override
+  State<VATCalculatorView> createState() => _VATCalculatorViewState();
+}
+
 class _VATCalculatorViewState extends State<VATCalculatorView> {
   final TextEditingController _amountController = TextEditingController();
 
@@ -26,6 +35,7 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<VATViewModel>();
     return Scaffold(
       appBar: AppBar(
         title: const Text('增值税计算器'),
@@ -33,6 +43,18 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
         elevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: Theme.of(context).colorScheme.onSurface,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TaxFootprintView()),
+              );
+            },
+            tooltip: '纳税足迹',
+          ),
+        ],
       ),
       body: Consumer<VATViewModel>(
         builder: (context, viewModel, child) {
@@ -51,11 +73,34 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
                 const SizedBox(height: 32),
                 _buildTaxRateSelector(context, viewModel),
                 const SizedBox(height: 48),
-                if (viewModel.result != null) VATResultCard(result: viewModel.result!),
+                if (viewModel.result != null) ...[
+                  VATResultCard(result: viewModel.result!),
+                  const SizedBox(height: 24),
+                  _buildSaveButton(context, viewModel),
+                ],
               ],
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildSaveButton(BuildContext context, VATViewModel viewModel) {
+    return OutlinedButton.icon(
+      onPressed: () async {
+        await viewModel.saveCurrentRecord();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('已保存到纳税足迹'), duration: Duration(seconds: 1)),
+          );
+        }
+      },
+      icon: const Icon(Icons.bookmark_add_outlined),
+      label: const Text('保存此计算结果'),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
