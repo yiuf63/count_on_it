@@ -10,6 +10,9 @@
 - **相机控制**: `camera` - 选型理由：Flutter 官方提供的相机插件，支持深度自定义取景器。
 - **数据持久化**: `sqflite` & `path` - 选型理由：标准的本地 SQLite 存储方案，适合结构化历史记录。
 - **图表展示**: `fl_chart` - 选型理由：高度可定制，支持响应式数据看板。
+- **网络请求**: `dio` - 选型理由：功能强大的网络库，支持拦截器和请求取消。
+- **本地存储**: `path_provider` - 选型理由：跨平台获取文件系统路径。
+- **内容渲染**: `flutter_markdown_plus` - 选型理由：支持丰富语法的 Markdown 渲染组件，用于图文科普。
 - **UI 组件库**:
     - `fluent_ui`: 提供 Windows 风格的交互体验。
     - `flutter_platform_widgets`: 确保在 iOS 和 Android 上呈现原生外观。
