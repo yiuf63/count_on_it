@@ -17,9 +17,9 @@
     - [x] 集成 `fl_chart` 展示月度纳税汇总
 - [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
-## Phase 3: 视觉润色与动效优化
-- [ ] Task: 首页结果卡片视觉升级
-    - [ ] 加入动态占比环形图
-- [ ] Task: 引入 Hero 动画与页面转场
-    - [ ] 优化计算器到详情页的展开动效
-- [ ] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+## Phase 3: 视觉润色与动效优化 [checkpoint: 1dd549f]
+- [x] Task: 首页结果卡片视觉升级 1dd549f
+    - [x] 加入动态占比环形图
+- [x] Task: 引入 Hero 动画与页面转场 1dd549f
+    - [x] 优化计算器到详情页的展开动效
+- [x] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
