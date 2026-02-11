@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:count_on_it/src/api/vat_calculator.dart';
 import 'package:count_on_it/src/api/database_service.dart';
 
+import 'package:count_on_it/src/api/policy_service.dart';
+import 'package:count_on_it/src/api/policy_model.dart';
+
 class VATViewModel with ChangeNotifier {
   final DatabaseService _dbService = DatabaseService();
+  final PolicyService _policyService = PolicyService();
 
   double _totalAmount = 0;
   double _taxRate = 0.13; // Default 13%
   VATResult? _result;
   List<TaxRecord> _history = [];
+  
+  PolicyConfig? get policyConfig => _policyService.currentConfig;
 
   double get totalAmount => _totalAmount;
   double get taxRate => _taxRate;
@@ -16,8 +22,18 @@ class VATViewModel with ChangeNotifier {
   List<TaxRecord> get history => _history;
 
   VATViewModel() {
+    _init();
+  }
+
+  Future<void> _init() async {
+    await _policyService.init();
+    // 如果配置加载成功且有税率，默认选中第一个
+    if (policyConfig != null && policyConfig!.rates.isNotEmpty) {
+      _taxRate = policyConfig!.rates.first.value;
+    }
     _calculate();
-    loadHistory();
+    await loadHistory();
+    notifyListeners();
   }
 
   void setTotalAmount(double value) {
