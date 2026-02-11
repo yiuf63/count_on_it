@@ -1,0 +1,8 @@
+{
+  "track_id": "dynamic_policy_engine_20260210",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-02-10T18:00:00Z",
+  "updated_at": "2026-02-10T18:00:00Z",
+  "description": "构建动态政策引擎，支持从远程 JSON 加载税率与科普文章"
+}
