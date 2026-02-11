@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:count_on_it/src/api/vat_calculator.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 class VATDetailsView extends StatelessWidget {
   final VATResult result;
 
@@ -118,9 +120,27 @@ class VATDetailsView extends StatelessWidget {
       policy = '适用于销售无形资产、金融服务、现代服务、生活服务等。依据：财税〔2016〕36号。';
     }
 
-    return Text(
-      policy,
-      style: Theme.of(context).textTheme.bodyMedium,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          policy,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        if (result.legalUri != null && result.legalUri!.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () => launchUrl(Uri.parse(result.legalUri!)),
+            child: Text(
+              '查看官方公告原文 >',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 

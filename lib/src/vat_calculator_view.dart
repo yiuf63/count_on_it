@@ -7,15 +7,10 @@ import 'package:count_on_it/src/widgets/ocr_scanner_view.dart';
 import 'package:count_on_it/src/widgets/ocr_result_dialog.dart';
 import 'package:count_on_it/src/api/ocr_parser.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-
-class VATCalculatorView extends StatefulWidget {
-  const VATCalculatorView({super.key});
-
-  @override
-  State<VATCalculatorView> createState() => _VATCalculatorViewState();
-}
-
 import 'package:count_on_it/src/tax_footprint_view.dart';
+
+import 'package:count_on_it/src/api/policy_model.dart';
+import 'package:count_on_it/src/educational_center_view.dart';
 
 class VATCalculatorView extends StatefulWidget {
   const VATCalculatorView({super.key});
@@ -35,7 +30,6 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<VATViewModel>();
     return Scaffold(
       appBar: AppBar(
         title: const Text('增值税计算器'),
@@ -43,6 +37,16 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
         elevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: Theme.of(context).colorScheme.onSurface,
+        leading: IconButton(
+          icon: const Icon(Icons.school_outlined),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EducationalCenterView()),
+            );
+          },
+          tooltip: '科普中心',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.history),
@@ -183,9 +187,9 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
       );
 
       if (confirmedAmount != null && context.mounted) {
-        viewModel.setTotalAmount(confirmedAmount);
-        _amountController.text = confirmedAmount.toStringAsFixed(2);
-      }
+      viewModel.setTotalAmount(confirmedAmount);
+      _amountController.text = confirmedAmount.toStringAsFixed(2);
+    }
     } catch (e) {
       if (!context.mounted) return;
       Navigator.pop(context); // Close loading
@@ -212,10 +216,10 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
   }
 
   Widget _buildTaxRateSelector(BuildContext context, VATViewModel viewModel) {
-    final rates = [
-      {'label': '13%', 'value': 0.13, 'desc': '标准货物'},
-      {'label': '9%', 'value': 0.09, 'desc': '生活物资'},
-      {'label': '6%', 'value': 0.06, 'desc': '服务业'},
+    final rates = viewModel.policyConfig?.rates ?? [
+      VATRate(id: 'r13', value: 0.13, description: '标准货物', legalUri: ''),
+      VATRate(id: 'r9', value: 0.09, description: '生活物资', legalUri: ''),
+      VATRate(id: 'r6', value: 0.06, description: '服务业', legalUri: ''),
     ];
 
     return Column(
@@ -229,17 +233,18 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
               ),
         ),
         const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: rates.map((rate) {
-            final isSelected = viewModel.taxRate == rate['value'];
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: rates.map((rate) {
+              final isSelected = viewModel.taxRate == rate.value;
+              return Padding(
+                padding: const EdgeInsets.only(right: 8.0),
                 child: InkWell(
-                  onTap: () => viewModel.setTaxRate(rate['value'] as double),
+                  onTap: () => viewModel.setTaxRate(rate.value),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
+                    width: 100,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
                       color: isSelected
@@ -253,7 +258,7 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
                     child: Column(
                       children: [
                         Text(
-                          rate['label'] as String,
+                          '${(rate.value * 100).toInt()}%',
                           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: isSelected
@@ -262,20 +267,21 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
                               ),
                         ),
                         Text(
-                          rate['desc'] as String,
+                          rate.description,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: isSelected
                                     ? Theme.of(context).colorScheme.onPrimaryContainer
                                     : Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
-            );
-          }).toList(),
+              );
+            }).toList(),
+          ),
         ),
       ],
     );
