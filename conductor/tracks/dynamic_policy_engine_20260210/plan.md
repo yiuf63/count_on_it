@@ -15,9 +15,9 @@
     - [x] 验证在无网络情况下正确回退到本地配置
 - [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
-## Phase 3: 动态 UI 绑定与科普中心
-- [ ] Task: 重构 `VATCalculatorView` 的税率选择器
-    - [ ] 将写死的 13%/9%/6% 改为根据 `PolicyService` 动态生成
-- [ ] Task: 实现“科普中心”页面
-    - [ ] 展示 Markdown 文章列表，并支持点击后渲染详情
-- [ ] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
+## Phase 3: 动态 UI 绑定与科普中心 [checkpoint: 3288ec6]
+- [x] Task: 重构 `VATCalculatorView` 的税率选择器 3288ec6
+    - [x] 将写死的 13%/9%/6% 改为根据 `PolicyService` 动态生成
+- [x] Task: 实现“科普中心”页面 3288ec6
+    - [x] 展示 Markdown 文章列表，并支持点击后渲染详情
+- [x] Task: Conductor - User Manual Verification 'Phase 3' (Protocol in workflow.md)
