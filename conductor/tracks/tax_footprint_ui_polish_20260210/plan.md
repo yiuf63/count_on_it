@@ -9,13 +9,13 @@
     - [x] 编写单元测试验证数据存储准确性
 - [x] Task: Conductor - User Manual Verification 'Phase 1' (Protocol in workflow.md)
 
-## Phase 2: 纳税看板与统计功能
-- [ ] Task: 扩展 `VATViewModel` 支持历史记录
-    - [ ] 自动保存每次成功的计算结果
-- [ ] Task: 实现“纳税足迹”历史记录页面
-    - [ ] 展示历史计算列表
-    - [ ] 集成 `fl_chart` 展示月度纳税汇总
-- [ ] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
+## Phase 2: 纳税看板与统计功能 [checkpoint: 15a1caa]
+- [x] Task: 扩展 `VATViewModel` 支持历史记录 15a1caa
+    - [x] 自动保存每次成功的计算结果
+- [x] Task: 实现“纳税足迹”历史记录页面 15a1caa
+    - [x] 展示历史计算列表
+    - [x] 集成 `fl_chart` 展示月度纳税汇总
+- [x] Task: Conductor - User Manual Verification 'Phase 2' (Protocol in workflow.md)
 
 ## Phase 3: 视觉润色与动效优化
 - [ ] Task: 首页结果卡片视觉升级
