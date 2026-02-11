@@ -8,29 +8,33 @@ class VATDetailsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('计算逻辑溯源'),
         centerTitle: true,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionTitle(context, '计算公式'),
-            _buildFormulaCard(context),
-            const SizedBox(height: 32),
-            _buildSectionTitle(context, '计算过程'),
-            _buildStepByStep(context),
-            const SizedBox(height: 32),
-            _buildSectionTitle(context, '政策依据'),
-            _buildPolicyInfo(context),
-            const SizedBox(height: 32),
-            _buildSectionTitle(context, '什么是价外税？'),
-            _buildEducationalContent(context),
-          ],
+      body: Hero(
+        tag: 'vat_card',
+        child: Material(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSectionTitle(context, '计算公式'),
+                _buildFormulaCard(context),
+                const SizedBox(height: 32),
+                _buildSectionTitle(context, '计算过程'),
+                _buildStepByStep(context),
+                const SizedBox(height: 32),
+                _buildSectionTitle(context, '政策依据'),
+                _buildPolicyInfo(context),
+                const SizedBox(height: 32),
+                _buildSectionTitle(context, '什么是价外税？'),
+                _buildEducationalContent(context),
+              ],
+            ),
+          ),
         ),
       ),
     );
