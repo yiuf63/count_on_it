@@ -54,17 +54,20 @@ class PolicyConfig {
   final String version;
   final List<VATRate> rates;
   final List<EduArticle> articles;
+  final List<TaxMatcher> matchers;
 
   PolicyConfig({
     required this.version,
     required this.rates,
     required this.articles,
+    required this.matchers,
   });
 
   Map<String, dynamic> toJson() => {
         'version': version,
         'rates': rates.map((e) => e.toJson()).toList(),
         'articles': articles.map((e) => e.toJson()).toList(),
+        'matchers': matchers.map((e) => e.toJson()).toList(),
       };
 
   factory PolicyConfig.fromJson(Map<String, dynamic> json) => PolicyConfig(
@@ -75,5 +78,34 @@ class PolicyConfig {
         articles: (json['articles'] as List)
             .map((e) => EduArticle.fromJson(e as Map<String, dynamic>))
             .toList(),
+        matchers: (json['matchers'] != null)
+            ? (json['matchers'] as List)
+                .map((e) => TaxMatcher.fromJson(e as Map<String, dynamic>))
+                .toList()
+            : [],
+      );
+}
+
+class TaxMatcher {
+  final List<String> keywords;
+  final String? targetType; // e.g., 'small_scale'
+  final String? targetRateId; // e.g., 'r6'
+
+  TaxMatcher({
+    required this.keywords,
+    this.targetType,
+    this.targetRateId,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'keywords': keywords,
+        if (targetType != null) 'target_type': targetType,
+        if (targetRateId != null) 'target_rate_id': targetRateId,
+      };
+
+  factory TaxMatcher.fromJson(Map<String, dynamic> json) => TaxMatcher(
+        keywords: List<String>.from(json['keywords'] as List),
+        targetType: json['target_type'] as String?,
+        targetRateId: json['target_rate_id'] as String?,
       );
 }

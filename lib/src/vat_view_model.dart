@@ -49,15 +49,23 @@ class VATViewModel with ChangeNotifier {
   }
 
   void _calculate() {
+    String? legalUri;
+    if (policyConfig != null) {
+      try {
+        legalUri = policyConfig!.rates.firstWhere((r) => r.value == _taxRate).legalUri;
+      } catch (_) {}
+    }
+
     _result = VATCalculator.calculate(
       totalAmount: _totalAmount,
       rate: _taxRate,
+      legalUri: legalUri,
     );
     notifyListeners();
   }
 
   /// 保存当前计算结果到历史记录
-  Future<void> saveCurrentRecord() async {
+  Future<void> saveCurrentRecord({String? merchantName}) async {
     if (_result == null || _totalAmount == 0) return;
 
     final record = TaxRecord(
@@ -66,6 +74,7 @@ class VATViewModel with ChangeNotifier {
       vatAmount: _result!.vatAmount,
       netAmount: _result!.netAmount,
       dateTime: DateTime.now(),
+      merchantName: merchantName,
     );
 
     await _dbService.insertRecord(record);

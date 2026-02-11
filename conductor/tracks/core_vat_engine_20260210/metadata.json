@@ -1,8 +1,0 @@
-{
-  "track_id": "core_vat_engine_20260210",
-  "type": "feature",
-  "status": "new",
-  "created_at": "2026-02-10T15:00:00Z",
-  "updated_at": "2026-02-10T15:00:00Z",
-  "description": "实现核心增值税计算引擎及基础价税分离界面"
-}

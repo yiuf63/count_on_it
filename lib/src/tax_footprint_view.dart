@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'vat_view_model.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+import 'api/database_service.dart';
 
 class TaxFootprintView extends StatelessWidget {
   const TaxFootprintView({super.key});

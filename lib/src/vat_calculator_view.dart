@@ -21,6 +21,7 @@ class VATCalculatorView extends StatefulWidget {
 
 class _VATCalculatorViewState extends State<VATCalculatorView> {
   final TextEditingController _amountController = TextEditingController();
+  String? _currentMerchantName;
 
   @override
   void dispose() {
@@ -93,7 +94,7 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
   Widget _buildSaveButton(BuildContext context, VATViewModel viewModel) {
     return OutlinedButton.icon(
       onPressed: () async {
-        await viewModel.saveCurrentRecord();
+        await viewModel.saveCurrentRecord(merchantName: _currentMerchantName);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('已保存到纳税足迹'), duration: Duration(seconds: 1)),
@@ -101,7 +102,7 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
         }
       },
       icon: const Icon(Icons.bookmark_add_outlined),
-      label: const Text('保存此计算结果'),
+      label: Text(_currentMerchantName == null ? '保存此计算结果' : '保存来自 $_currentMerchantName 的记录'),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -174,22 +175,29 @@ class _VATCalculatorViewState extends State<VATCalculatorView> {
 
       // 3. 解析文本提取金额
       final parser = OCRParser();
-      final double extractedAmount = parser.parseTotalAmount(recognizedText.text);
+      final OCRResult ocrResult = parser.parse(recognizedText.text);
 
       // 4. 关闭加载提示并弹出核对框
       if (!context.mounted) return;
       Navigator.pop(context); // Close loading
 
       if (!context.mounted) return;
-      final double? confirmedAmount = await showDialog<double>(
+      final OCRDialogResult? confirmedResult = await showDialog<OCRDialogResult>(
         context: context,
-        builder: (_) => OCRResultDialog(initialAmount: extractedAmount),
+        builder: (_) => OCRResultDialog(
+          result: ocrResult,
+          config: viewModel.policyConfig,
+        ),
       );
 
-      if (confirmedAmount != null && context.mounted) {
-      viewModel.setTotalAmount(confirmedAmount);
-      _amountController.text = confirmedAmount.toStringAsFixed(2);
-    }
+      if (confirmedResult != null && context.mounted) {
+        setState(() {
+          _currentMerchantName = confirmedResult.merchantName;
+        });
+        viewModel.setTaxRate(confirmedResult.selectedRate);
+        viewModel.setTotalAmount(confirmedResult.amount);
+        _amountController.text = confirmedResult.amount.toStringAsFixed(2);
+      }
     } catch (e) {
       if (!context.mounted) return;
       Navigator.pop(context); // Close loading

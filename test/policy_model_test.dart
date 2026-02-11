@@ -48,6 +48,9 @@ void main() {
         articles: [
           EduArticle(id: 'a1', title: 'Title', contentUri: 'uri')
         ],
+        matchers: [
+          TaxMatcher(keywords: ['test'], targetRateId: 'r1')
+        ],
       );
 
       final json = config.toJson();
@@ -55,6 +58,7 @@ void main() {
       expect(json['version'], '1.0');
       expect(json['rates'][0]['value'], 0.06);
       expect(json['articles'][0]['title'], 'Title');
+      expect(json['matchers'][0]['keywords'][0], 'test');
     });
   });
 }

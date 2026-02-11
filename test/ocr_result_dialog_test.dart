@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:count_on_it/src/widgets/ocr_result_dialog.dart';
+import 'package:count_on_it/src/api/ocr_parser.dart';
 
 void main() {
-  testWidgets('OCRResultDialog shows initial amount and allows editing', (WidgetTester tester) async {
-    double? confirmedAmount;
+  testWidgets('OCRResultDialog shows initial data and allows confirmation', (WidgetTester tester) async {
+    OCRDialogResult? confirmedResult;
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(
             onPressed: () async {
-              confirmedAmount = await showDialog<double>(
+              confirmedResult = await showDialog<OCRDialogResult>(
                 context: context,
-                builder: (_) => const OCRResultDialog(initialAmount: 128.5),
+                builder: (_) => OCRResultDialog(
+                  result: OCRResult(totalAmount: 128.5, merchantName: 'Test Store'),
+                ),
               );
             },
             child: const Text('Show Dialog'),
@@ -27,12 +30,13 @@ void main() {
 
     // 检查初始值
     expect(find.text('128.5'), findsOneWidget);
+    expect(find.text('Test Store'), findsOneWidget);
 
-    // 修改金额
-    await tester.enterText(find.byType(TextField), '150.0');
-    await tester.tap(find.text('确认'));
+    // 直接点击确认
+    await tester.tap(find.text('确认并保存'));
     await tester.pumpAndSettle();
 
-    expect(confirmedAmount, 150.0);
+    expect(confirmedResult?.amount, 128.5);
+    expect(confirmedResult?.merchantName, 'Test Store');
   });
 }

@@ -12,11 +12,15 @@ class VATResult {
   /// The net amount excluding tax.
   final double netAmount;
 
+  /// Optional URI to the legal policy.
+  final String? legalUri;
+
   VATResult({
     required this.totalAmount,
     required this.rate,
     required this.vatAmount,
     required this.netAmount,
+    this.legalUri,
   });
 }
 
@@ -28,6 +32,7 @@ class VATCalculator {
   static VATResult calculate({
     required double totalAmount,
     required double rate,
+    String? legalUri,
   }) {
     if (totalAmount == 0) {
       return VATResult(
@@ -35,6 +40,7 @@ class VATCalculator {
         rate: rate,
         vatAmount: 0,
         netAmount: 0,
+        legalUri: legalUri,
       );
     }
 
@@ -42,17 +48,12 @@ class VATCalculator {
     final netAmount = totalAmount / (1 + rate);
     final vatAmount = totalAmount - netAmount;
 
-    // To handle precision issues often found in financial calculations,
-    // we might want to round to a certain number of decimal places.
-    // However, for core logic, we'll return raw values and let the UI handle rounding.
-    // But for the sake of the tests we wrote (which use 113, 109, 106),
-    // these should divide perfectly.
-
     return VATResult(
       totalAmount: totalAmount,
       rate: rate,
       vatAmount: _roundToTwoDecimals(vatAmount),
       netAmount: _roundToTwoDecimals(netAmount),
+      legalUri: legalUri,
     );
   }
 
