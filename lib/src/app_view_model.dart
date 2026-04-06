@@ -10,6 +10,7 @@ import 'api/policy_service.dart';
 import 'api/llm_config.dart';
 import 'api/invoice_parser_coordinator.dart';
 import 'api/invoice_llm_parser.dart';
+import 'api/image_ocr_service.dart';
 
 enum TimelineItemType {
   dateHeader,
@@ -316,6 +317,40 @@ class AppViewModel with ChangeNotifier {
 
   Future<void> processImageInput(XFile image) async {
     processUserInput('图片输入（即将支持）');
+  }
+
+  Future<void> processVoiceInput(String text) async {
+    await processUserInput(text);
+  }
+
+  Future<void> processImageOCRInput(String imagePath) async {
+    _timelineItems.insert(0, TimelineItem.processing());
+    notifyListeners();
+
+    try {
+      final ocrService = ImageOCRService();
+      final result = await ocrService.parseReceipt(imagePath);
+      ocrService.dispose();
+
+      if (result != null && result.totalAmount > 0) {
+        final tx = Transaction(
+          amount: result.totalAmount,
+          type: TransactionType.expense,
+          category: '图片识别',
+          merchantName: result.merchantName,
+          source: RecordSource.image,
+          status: RecordStatus.confirmed,
+        );
+        await _accountService.recordTransaction(tx);
+        await _loadData();
+      } else {
+        _timelineItems.insert(0, TimelineItem.error('无法识别图片，请重试'));
+      }
+    } catch (e) {
+      _timelineItems.insert(0, TimelineItem.error('图片识别失败: $e'));
+    }
+
+    notifyListeners();
   }
 
   Future<void> processInvoiceInput(dynamic file) async {

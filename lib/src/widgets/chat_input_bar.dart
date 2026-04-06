@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../api/voice_input_service.dart';
 
 class ChatInputBar extends StatefulWidget {
   final Function(String text) onTextSubmitted;
   final Function(XFile image) onImageSelected;
   final Function(dynamic file)? onInvoiceSelected;
+  final Function(String text)? onVoiceResult;
   final bool isOffline;
+  final VoiceInputService? voiceService;
 
   const ChatInputBar({
     super.key,
     required this.onTextSubmitted,
     required this.onImageSelected,
     this.onInvoiceSelected,
+    this.onVoiceResult,
     this.isOffline = false,
+    this.voiceService,
   });
 
   @override
@@ -22,10 +27,13 @@ class ChatInputBar extends StatefulWidget {
 class _ChatInputBarState extends State<ChatInputBar> {
   final _controller = TextEditingController();
   final _picker = ImagePicker();
+  final VoiceInputService _voiceService = VoiceInputService();
+  bool _isListening = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _voiceService.dispose();
     super.dispose();
   }
 
@@ -48,6 +56,33 @@ class _ChatInputBarState extends State<ChatInputBar> {
     if (file != null && widget.onInvoiceSelected != null) {
       widget.onInvoiceSelected!(file);
     }
+  }
+
+  Future<void> _startVoice() async {
+    if (_isListening) {
+      _stopVoice();
+      return;
+    }
+
+    setState(() => _isListening = true);
+
+    await _voiceService.startListening(
+      onResult: (text) {
+        setState(() => _isListening = false);
+        if (text.isNotEmpty) {
+          if (widget.onVoiceResult != null) {
+            widget.onVoiceResult!(text);
+          } else {
+            widget.onTextSubmitted(text);
+          }
+        }
+      },
+    );
+  }
+
+  void _stopVoice() {
+    _voiceService.stopListening();
+    setState(() => _isListening = false);
   }
 
   @override
@@ -85,13 +120,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.mic),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('语音输入即将上线')),
-                    );
-                  },
-                  tooltip: '语音输入',
+                  icon: Icon(_isListening ? Icons.mic : Icons.mic_none),
+                  onPressed: _startVoice,
+                  tooltip: _isListening ? '停止录音' : '语音输入',
+                  color: _isListening ? Colors.red : null,
                 ),
                 Expanded(
                   child: TextField(
