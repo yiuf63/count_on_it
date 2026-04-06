@@ -22,7 +22,10 @@ class VATResultCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: 0.3),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -39,14 +42,21 @@ class VATResultCard extends StatelessWidget {
                       children: [
                         Text(
                           '预计增值税额',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.8),
-                              ),
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary
+                                        .withValues(alpha: 0.8),
+                                  ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '¥ ${result.vatAmount.toStringAsFixed(2)}',
-                          style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                          style: Theme.of(context)
+                              .textTheme
+                              .displayMedium
+                              ?.copyWith(
                                 color: Theme.of(context).colorScheme.onPrimary,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -61,8 +71,10 @@ class VATResultCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildResultItem(context, '不含税金额', '¥ ${result.netAmount.toStringAsFixed(2)}'),
-                  _buildResultItem(context, '税占比', '${(taxPercentage * 100).toStringAsFixed(1)}%'),
+                  _buildResultItem(context, '不含税金额',
+                      '¥ ${result.netAmount.toStringAsFixed(2)}'),
+                  _buildResultItem(context, '税占比',
+                      '${(taxPercentage * 100).toStringAsFixed(1)}%'),
                 ],
               ),
               const SizedBox(height: 24),
@@ -72,11 +84,13 @@ class VATResultCard extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => VATDetailsView(result: result)),
+                    MaterialPageRoute(
+                        builder: (context) => VATDetailsView(result: result)),
                   );
                 },
                 icon: const Icon(Icons.info_outline, color: Colors.white),
-                label: const Text('查看计算逻辑与溯源', style: TextStyle(color: Colors.white)),
+                label: const Text('查看计算逻辑与溯源',
+                    style: TextStyle(color: Colors.white)),
               ),
             ],
           ),
@@ -118,7 +132,10 @@ class VATResultCard extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.8),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onPrimary
+                    .withValues(alpha: 0.8),
               ),
         ),
         Text(

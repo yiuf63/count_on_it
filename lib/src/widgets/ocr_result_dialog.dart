@@ -39,8 +39,10 @@ class _OCRResultDialogState extends State<OCRResultDialog> {
   @override
   void initState() {
     super.initState();
-    _amountController = TextEditingController(text: widget.result.totalAmount.toString());
-    _merchantController = TextEditingController(text: widget.result.merchantName ?? '');
+    _amountController =
+        TextEditingController(text: widget.result.totalAmount.toString());
+    _merchantController =
+        TextEditingController(text: widget.result.merchantName ?? '');
     _performInference();
   }
 
@@ -86,7 +88,8 @@ class _OCRResultDialogState extends State<OCRResultDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
                 prefixText: '¥ ',
                 border: OutlineInputBorder(),
@@ -103,7 +106,7 @@ class _OCRResultDialogState extends State<OCRResultDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DropdownButtonFormField<double>(
-                    value: _selectedRate,
+                    initialValue: _selectedRate,
                     items: const [
                       DropdownMenuItem(value: 0.13, child: Text('13% (标准货物)')),
                       DropdownMenuItem(value: 0.09, child: Text('9% (低税率商品)')),
@@ -114,7 +117,8 @@ class _OCRResultDialogState extends State<OCRResultDialog> {
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedRate = val);
                     },
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    decoration:
+                        const InputDecoration(border: OutlineInputBorder()),
                   ),
                   if (_inference != null)
                     Padding(
@@ -131,7 +135,8 @@ class _OCRResultDialogState extends State<OCRResultDialog> {
                           const SizedBox(width: 4),
                           Text(
                             '智能推断：${_inference!.description}',
-                            style: const TextStyle(fontSize: 12, color: Colors.blue),
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.blue),
                           ),
                         ],
                       ),

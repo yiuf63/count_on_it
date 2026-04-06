@@ -85,7 +85,8 @@ class _OCRScannerViewState extends State<OCRScannerView> {
         child: const Center(
           child: Text(
             '将金额对准框内',
-            style: TextStyle(color: Colors.white, backgroundColor: Colors.black45),
+            style:
+                TextStyle(color: Colors.white, backgroundColor: Colors.black45),
           ),
         ),
       ),
