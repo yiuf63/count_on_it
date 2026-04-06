@@ -21,7 +21,8 @@ class TaxFootprintView extends StatelessWidget {
             return _buildEmptyState(context);
           }
 
-          final totalTax = viewModel.history.fold<double>(0, (sum, item) => sum + item.vatAmount);
+          final totalTax = viewModel.history
+              .fold<double>(0, (sum, item) => sum + item.vatAmount);
 
           return CustomScrollView(
             slivers: [
@@ -61,12 +62,13 @@ class TaxFootprintView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.history_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+          Icon(Icons.history_outlined,
+              size: 64, color: Theme.of(context).colorScheme.outline),
           const SizedBox(height: 16),
           const Text('暂无纳税足迹记录', style: TextStyle(fontSize: 16)),
           const SizedBox(height: 8),
-          Text('开始计算并保存您的第一笔贡献吧', 
-               style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+          Text('开始计算并保存您的第一笔贡献吧',
+              style: TextStyle(color: Theme.of(context).colorScheme.outline)),
         ],
       ),
     );
@@ -92,7 +94,11 @@ class TaxFootprintView extends StatelessWidget {
         children: [
           Text(
             '累计贡献增值税',
-            style: TextStyle(color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.8)),
+            style: TextStyle(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onPrimary
+                    .withValues(alpha: 0.8)),
           ),
           const SizedBox(height: 8),
           Text(
@@ -135,7 +141,10 @@ class TaxFootprintView extends StatelessWidget {
                   dotData: const FlDotData(show: false),
                   belowBarData: BarAreaData(
                     show: true,
-                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primary
+                        .withValues(alpha: 0.1),
                   ),
                 ),
               ],
@@ -153,7 +162,8 @@ class TaxFootprintView extends StatelessWidget {
     );
   }
 
-  Widget _buildHistoryItem(BuildContext context, TaxRecord record, VATViewModel viewModel) {
+  Widget _buildHistoryItem(
+      BuildContext context, TaxRecord record, VATViewModel viewModel) {
     return Dismissible(
       key: Key(record.id.toString()),
       direction: DismissDirection.endToStart,

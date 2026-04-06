@@ -67,12 +67,17 @@ class VATDetailsView extends StatelessWidget {
         children: [
           const Text(
             '增值税额 = 价税合计 / (1 + 税率) × 税率',
-            style: TextStyle(fontSize: 16, fontFamily: 'Courier', fontWeight: FontWeight.bold),
+            style: TextStyle(
+                fontSize: 16,
+                fontFamily: 'Courier',
+                fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
             '不含税金额 = 价税合计 - 增值税额',
-            style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+                fontSize: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -83,15 +88,20 @@ class VATDetailsView extends StatelessWidget {
     final taxPercent = (result.rate * 100).toInt();
     return Column(
       children: [
-        _buildStepItem(context, '1. 确定总价', '¥ ${result.totalAmount.toStringAsFixed(2)}'),
+        _buildStepItem(
+            context, '1. 确定总价', '¥ ${result.totalAmount.toStringAsFixed(2)}'),
         _buildStepItem(context, '2. 确定税率', '$taxPercent%'),
-        _buildStepItem(context, '3. 计算税额', '¥ ${result.vatAmount.toStringAsFixed(2)}', isHighlight: true),
-        _buildStepItem(context, '4. 剥离税款', '¥ ${result.netAmount.toStringAsFixed(2)}'),
+        _buildStepItem(
+            context, '3. 计算税额', '¥ ${result.vatAmount.toStringAsFixed(2)}',
+            isHighlight: true),
+        _buildStepItem(
+            context, '4. 剥离税款', '¥ ${result.netAmount.toStringAsFixed(2)}'),
       ],
     );
   }
 
-  Widget _buildStepItem(BuildContext context, String label, String value, {bool isHighlight = false}) {
+  Widget _buildStepItem(BuildContext context, String label, String value,
+      {bool isHighlight = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Row(

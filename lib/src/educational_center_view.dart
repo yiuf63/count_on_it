@@ -27,12 +27,14 @@ class EducationalCenterView extends StatelessWidget {
                 return Card(
                   elevation: 0,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(16),
                     title: Text(
                       article.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 18),
                     ),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                     onTap: () {
@@ -55,7 +57,8 @@ class EducationalCenterView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.library_books_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+          Icon(Icons.library_books_outlined,
+              size: 64, color: Theme.of(context).colorScheme.outline),
           const SizedBox(height: 16),
           const Text('正在加载科普内容...', style: TextStyle(fontSize: 16)),
         ],

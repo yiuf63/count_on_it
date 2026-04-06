@@ -5,7 +5,8 @@ import 'package:count_on_it/src/api/vat_calculator.dart';
 
 void main() {
   group('VATResultCard Widget Tests', () {
-    testWidgets('Displays correct calculation results', (WidgetTester tester) async {
+    testWidgets('Displays correct calculation results',
+        (WidgetTester tester) async {
       final result = VATResult(
         totalAmount: 113.0,
         rate: 0.13,

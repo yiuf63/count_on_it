@@ -43,11 +43,10 @@ void main() {
       final config = PolicyConfig(
         version: '1.0',
         rates: [
-          VATRate(id: 'r1', value: 0.06, description: 'Service', legalUri: 'uri')
+          VATRate(
+              id: 'r1', value: 0.06, description: 'Service', legalUri: 'uri')
         ],
-        articles: [
-          EduArticle(id: 'a1', title: 'Title', contentUri: 'uri')
-        ],
+        articles: [EduArticle(id: 'a1', title: 'Title', contentUri: 'uri')],
         matchers: [
           TaxMatcher(keywords: ['test'], targetRateId: 'r1')
         ],

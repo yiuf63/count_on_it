@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'llm_service.dart';
-import 'local_rule_engine.dart';
-import 'database_service.dart';
 import 'network_checker.dart';
-import 'tax_calculation_engine.dart';
-import 'indirect_tax_models.dart';
+import 'database_service.dart' show TaxRecord;
 
 class ProcessResult {
   final Transaction? transaction;
@@ -66,22 +63,13 @@ class ProcessResult {
 
 class MessageProcessor {
   final LLMService _llmService;
-  final LocalRuleEngine _localEngine;
-  final DatabaseService _db;
   final NetworkChecker _network;
-  final TaxCalculationEngine _calcEngine;
 
   MessageProcessor({
     required LLMService llmService,
-    required LocalRuleEngine localEngine,
-    required DatabaseService db,
     required NetworkChecker network,
-    required TaxCalculationEngine calcEngine,
   })  : _llmService = llmService,
-        _localEngine = localEngine,
-        _db = db,
-        _network = network,
-        _calcEngine = calcEngine;
+        _network = network;
 
   Future<ProcessResult> processInput({
     required String userInput,

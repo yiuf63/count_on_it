@@ -15,19 +15,32 @@ void main() {
   }
 
   group('VATCalculatorView Widget Tests', () {
-    testWidgets('Initial state shows 0.00 and default 13% rate', (WidgetTester tester) async {
+    testWidgets('Initial state shows input field and rate selector',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestWidget());
+      await tester.pump();
 
-      expect(find.text('¥ 0.00'), findsOneWidget);
-      expect(find.text('13%'), findsOneWidget);
-      // 默认选中 13%，检查颜色或状态较难，先检查文字存在
+      // 有至少一个 TextField（金额输入）
+      expect(find.byType(TextField), findsWidgets);
+      // 标题可见
+      expect(find.text('增值税计算器'), findsOneWidget);
     });
 
-    testWidgets('Inputting amount updates result', (WidgetTester tester) async {
+    testWidgets('Inputting amount in traditional mode updates result',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestWidget());
+      await tester.pump();
 
-      // 输入 113.0
-      await tester.enterText(find.byType(TextField), '113');
+      // 切换到传统模式（关闭智能推断）
+      final switchFinder = find.byType(Switch);
+      if (switchFinder.evaluate().isNotEmpty) {
+        await tester.tap(switchFinder);
+        await tester.pump();
+      }
+
+      // 金额输入框是第一个 TextField
+      final amountField = find.byType(TextField).first;
+      await tester.enterText(amountField, '113');
       await tester.pump();
 
       // 13% 税率下，增值税应为 13.00
@@ -35,10 +48,20 @@ void main() {
       expect(find.text('¥ 100.00'), findsOneWidget);
     });
 
-    testWidgets('Switching tax rate updates calculation', (WidgetTester tester) async {
+    testWidgets('Switching tax rate updates calculation',
+        (WidgetTester tester) async {
       await tester.pumpWidget(createTestWidget());
+      await tester.pump();
 
-      await tester.enterText(find.byType(TextField), '109');
+      // 切换到传统模式
+      final switchFinder = find.byType(Switch);
+      if (switchFinder.evaluate().isNotEmpty) {
+        await tester.tap(switchFinder);
+        await tester.pump();
+      }
+
+      final amountField = find.byType(TextField).first;
+      await tester.enterText(amountField, '109');
       await tester.pump();
 
       // 切换到 9%

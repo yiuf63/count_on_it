@@ -46,7 +46,7 @@ class VatInferenceEngine {
             // Find the actual rate value from rates list if rateId is provided
             double matchedRate = 0.13; // Default
             String? matchedId = matcher.targetRateId;
-            
+
             if (matcher.targetType == 'small_scale') {
               matchedRate = 0.01; // Current incentive rate
               return InferenceResult(
@@ -58,7 +58,8 @@ class VatInferenceEngine {
 
             if (matchedId != null) {
               try {
-                final rateObj = config!.rates.firstWhere((r) => r.id == matchedId);
+                final rateObj =
+                    config!.rates.firstWhere((r) => r.id == matchedId);
                 matchedRate = rateObj.value;
               } catch (_) {}
             }

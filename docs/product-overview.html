@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Count On It · 数税 - 个人税务助手</title>
+    <style>
+        :root {
+            --primary: #1a56db;
+            --primary-light: #3b82f6;
+            --primary-dark: #1e40af;
+            --accent: #059669;
+            --accent-light: #10b981;
+            --bg: #f8fafc;
+            --bg-card: #ffffff;
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --gradient-start: #1e3a8a;
+            --gradient-end: #1e40af;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+            --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --radius-lg: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "SF Pro Text", "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 50%, #2563eb 100%);
+            color: white;
+            padding: 80px 24px 100px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .logo-icon {
+            width: 56px;
+            height: 56px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            backdrop-filter: blur(10px);
+        }
+
+        .logo-text {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 20px;
+            opacity: 0.9;
+            margin-bottom: 32px;
+            font-weight: 400;
+        }
+
+        .hero .tagline {
+            display: inline-block;
+            background: rgba(255,255,255,0.15);
+            padding: 8px 20px;
+            border-radius: 100px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Section */
+        .section {
+            padding: 80px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 56px;
+        }
+
+        .section-label {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .section-desc {
+            font-size: 18px;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Architecture Diagram */
+        .architecture {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 48px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+        }
+
+        .arch-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .arch-layer {
+            display: flex;
+            align-items: stretch;
+            gap: 24px;
+            position: relative;
+        }
+
+        .arch-layer-label {
+            width: 120px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-align: center;
+            writing-mode: vertical-lr;
+            text-orientation: mixed;
+            letter-spacing: 2px;
+        }
+
+        .arch-layer-content {
+            flex: 1;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 24px 0;
+        }
+
+        .arch-node {
+            flex: 1;
+            min-width: 140px;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 16px;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .arch-node:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .arch-node .icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .arch-node .label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .arch-node .desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .arch-node.input {
+            border-color: #dbeafe;
+            background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+        }
+
+        .arch-node.process {
+            border-color: #d1fae5;
+            background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+        }
+
+        .arch-node.output {
+            border-color: #e0e7ff;
+            background: linear-gradient(135deg, #eef2ff, #faf5ff);
+        }
+
+        .arch-arrow {
+            display: flex;
+            justify-content: center;
+            padding: 8px 0;
+        }
+
+        .arch-arrow svg {
+            width: 24px;
+            height: 24px;
+            color: var(--text-muted);
+        }
+
+        .arch-connector {
+            display: flex;
+            justify-content: center;
+            padding: 16px 0;
+        }
+
+        .arch-connector-line {
+            width: 2px;
+            height: 32px;
+            background: linear-gradient(to bottom, var(--primary-light), var(--accent-light));
+            position: relative;
+        }
+
+        .arch-connector-line::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 8px solid var(--accent-light);
+        }
+
+        /* Mockup Section */
+        .mockups {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 32px;
+        }
+
+        .mockup-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+        }
+
+        .mockup-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .mockup-header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mockup-header.green {
+            background: linear-gradient(135deg, var(--accent), #047857);
+        }
+
+        .mockup-header.purple {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+        }
+
+        .mockup-header .title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .mockup-header .subtitle {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .mockup-body {
+            padding: 24px;
+            min-height: 320px;
+        }
+
+        /* Timeline Mockup */
+        .timeline-item {
+            display: flex;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .timeline-item:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .timeline-icon.income {
+            background: #d1fae5;
+        }
+
+        .timeline-icon.expense {
+            background: #fee2e2;
+        }
+
+        .timeline-icon.receipt {
+            background: #dbeafe;
+        }
+
+        .timeline-content {
+            flex: 1;
+        }
+
+        .timeline-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .timeline-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .timeline-amount {
+            font-size: 16px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .timeline-amount.income {
+            color: var(--accent);
+        }
+
+        .timeline-amount.expense {
+            color: #dc2626;
+        }
+
+        /* Chat Mockup */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .chat-bubble.user {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-bubble.bot {
+            background: var(--bg);
+            color: var(--text);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .chat-bubble .label {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            opacity: 0.7;
+        }
+
+        .chat-input-mockup {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .chat-input-field {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .chat-send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        /* Dashboard Mockup */
+        .dashboard-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg);
+            border-radius: var(--radius);
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-card.highlight {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .stat-card.highlight .stat-label {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-card.highlight .stat-value {
+            color: white;
+        }
+
+        .chart-placeholder {
+            background: var(--bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            border: 1px solid var(--border);
+            height: 120px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .chart-bar {
+            width: 24px;
+            border-radius: 4px 4px 0 0;
+            transition: height 0.3s ease;
+        }
+
+        .chart-bar.blue {
+            background: linear-gradient(to top, var(--primary), var(--primary-light));
+        }
+
+        .chart-bar.green {
+            background: linear-gradient(to top, var(--accent), var(--accent-light));
+        }
+
+        .chart-bar.purple {
+            background: linear-gradient(to top, #7c3aed, #8b5cf6);
+        }
+
+        /* Features Section */
+        .phases {
+            display: flex;
+            flex-direction: column;
+            gap: 48px;
+        }
+
+        .phase {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .phase-badge {
+            position: absolute;
+            top: -16px;
+            left: 40px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            border-radius: 100px;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .phase-badge.p1 {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        }
+
+        .phase-badge.p2 {
+            background: linear-gradient(135deg, var(--accent), #047857);
+        }
+
+        .phase-badge.p3 {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+        }
+
+        .phase-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            margin-top: 8px;
+        }
+
+        .phase-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .feature-item {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            background: var(--bg);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+        }
+
+        .feature-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .feature-icon.blue {
+            background: #dbeafe;
+        }
+
+        .feature-icon.green {
+            background: #d1fae5;
+        }
+
+        .feature-icon.purple {
+            background: #ede9fe;
+        }
+
+        .feature-icon.orange {
+            background: #ffedd5;
+        }
+
+        .feature-text .name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .feature-text .desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--text);
+            color: white;
+            padding: 48px 24px;
+            text-align: center;
+        }
+
+        .footer .brand {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .footer .copy {
+            font-size: 14px;
+            opacity: 0.6;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 32px;
+            }
+
+            .mockups {
+                grid-template-columns: 1fr;
+            }
+
+            .arch-layer {
+                flex-direction: column;
+            }
+
+            .arch-layer-label {
+                writing-mode: horizontal-tb;
+                width: 100%;
+                padding: 8px 0;
+            }
+
+            .architecture {
+                padding: 24px;
+            }
+
+            .phase {
+                padding: 24px;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+    </style>
+</head>
+<body>
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="logo">
+                <div class="logo-icon">📊</div>
+                <span class="logo-text">Count On It</span>
+            </div>
+            <h1>数税 · 个人税务助手</h1>
+            <p class="subtitle">智能收集收支数据，自动计算综合税率<br>让每个人都能看懂自己的税务全景</p>
+            <span class="tagline">🇨🇳 为中国消费者设计的个人税务管理工具</span>
+        </div>
+    </section>
+
+    <!-- Architecture Section -->
+    <section class="section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">架构总览</span>
+                <h2 class="section-title">产品架构</h2>
+                <p class="section-desc">从数据采集到税务洞察的完整数据流</p>
+            </div>
+
+            <div class="architecture">
+                <div class="arch-flow">
+                    <!-- Input Layer -->
+                    <div class="arch-layer">
+                        <div class="arch-layer-label">数据采集层</div>
+                        <div class="arch-layer-content">
+                            <div class="arch-node input">
+                                <div class="icon">💬</div>
+                                <div class="label">对话输入</div>
+                                <div class="desc">自然语言描述收支</div>
+                            </div>
+                            <div class="arch-node input">
+                                <div class="icon">📷</div>
+                                <div class="label">发票/收据 OCR</div>
+                                <div class="desc">拍照识别票据信息</div>
+                            </div>
+                            <div class="arch-node input">
+                                <div class="icon">🏦</div>
+                                <div class="label">银行流水导入</div>
+                                <div class="desc">导入交易记录</div>
+                            </div>
+                            <div class="arch-node input">
+                                <div class="icon">📱</div>
+                                <div class="label">支付平台同步</div>
+                                <div class="desc">微信/支付宝账单</div>
+                            </div>
+                            <div class="arch-node input">
+                                <div class="icon">📄</div>
+                                <div class="label">工资单导入</div>
+                                <div class="desc">个税APP/工资条</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <div class="arch-connector">
+                        <div class="arch-connector-line"></div>
+                    </div>
+
+                    <!-- Processing Layer -->
+                    <div class="arch-layer">
+                        <div class="arch-layer-label">智能处理层</div>
+                        <div class="arch-layer-content">
+                            <div class="arch-node process">
+                                <div class="icon">🧠</div>
+                                <div class="label">NLP 解析引擎</div>
+                                <div class="desc">理解自然语言意图</div>
+                            </div>
+                            <div class="arch-node process">
+                                <div class="icon">🏷️</div>
+                                <div class="label">智能分类</div>
+                                <div class="desc">自动归类收支类型</div>
+                            </div>
+                            <div class="arch-node process">
+                                <div class="icon">📐</div>
+                                <div class="label">税率计算</div>
+                                <div class="desc">增值税/个税/综合税率</div>
+                            </div>
+                            <div class="arch-node process">
+                                <div class="icon">🔗</div>
+                                <div class="label">数据关联</div>
+                                <div class="desc">关联收入与支出</div>
+                            </div>
+                            <div class="arch-node process">
+                                <div class="icon">🛡️</div>
+                                <div class="label">隐私保护</div>
+                                <div class="desc">本地加密存储</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Arrow -->
+                    <div class="arch-connector">
+                        <div class="arch-connector-line"></div>
+                    </div>
+
+                    <!-- Output Layer -->
+                    <div class="arch-layer">
+                        <div class="arch-layer-label">输出展示层</div>
+                        <div class="arch-layer-content">
+                            <div class="arch-node output">
+                                <div class="icon">📊</div>
+                                <div class="label">税务仪表盘</div>
+                                <div class="desc">综合税率总览</div>
+                            </div>
+                            <div class="arch-node output">
+                                <div class="icon">📈</div>
+                                <div class="label">趋势分析</div>
+                                <div class="desc">月度/年度税务趋势</div>
+                            </div>
+                            <div class="arch-node output">
+                                <div class="icon">💡</div>
+                                <div class="label">税务建议</div>
+                                <div class="desc">合法节税方案</div>
+                            </div>
+                            <div class="arch-node output">
+                                <div class="icon">📋</div>
+                                <div class="label">报表导出</div>
+                                <div class="desc">PDF/Excel 报表</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- UI Mockups Section -->
+    <section class="section" style="background: var(--bg);">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">界面预览</span>
+                <h2 class="section-title">核心界面</h2>
+                <p class="section-desc">三大核心界面，覆盖从数据录入到税务分析的全流程</p>
+            </div>
+
+            <div class="mockups">
+                <!-- Timeline Inbox -->
+                <div class="mockup-card">
+                    <div class="mockup-header">
+                        <div>
+                            <div class="title">📥 时间线收件箱</div>
+                            <div class="subtitle">Timeline Inbox</div>
+                        </div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="timeline-item">
+                            <div class="timeline-icon income">💰</div>
+                            <div class="timeline-content">
+                                <div class="timeline-title">工资收入 - 3月</div>
+                                <div class="timeline-meta">今天 09:15 · 自动导入</div>
+                            </div>
+                            <div class="timeline-amount income">+¥18,500</div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon receipt">🧾</div>
+                            <div class="timeline-content">
+                                <div class="timeline-title">办公用品采购</div>
+                                <div class="timeline-meta">昨天 14:30 · OCR 识别</div>
+                            </div>
+                            <div class="timeline-amount expense">-¥326.00</div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon expense">🛒</div>
+                            <div class="timeline-content">
+                                <div class="timeline-title">餐饮消费 - 含增值税</div>
+                                <div class="timeline-meta">3月28日 · 手动录入</div>
+                            </div>
+                            <div class="timeline-amount expense">-¥158.00</div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon income">💼</div>
+                            <div class="timeline-content">
+                                <div class="timeline-title"> freelance 项目收入</div>
+                                <div class="timeline-meta">3月25日 · 对话录入</div>
+                            </div>
+                            <div class="timeline-amount income">+¥5,000</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="mockup-card">
+                    <div class="mockup-header green">
+                        <div>
+                            <div class="title">💬 智能对话</div>
+                            <div class="subtitle">Chat Input</div>
+                        </div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="chat-container">
+                            <div class="chat-bubble user">
+                                <div class="label">你</div>
+                                今天收到一笔稿费 8000 元
+                            </div>
+                            <div class="chat-bubble bot">
+                                <div class="label">数税助手</div>
+                                已记录：稿费收入 ¥8,000<br><br>
+                                📊 <strong>预估个税：</strong>¥1,280 (16%)<br>
+                                💡 稿酬所得可减征30%，实际税负约 11.2%
+                            </div>
+                            <div class="chat-bubble user">
+                                <div class="label">你</div>
+                                这个月总共交了多少税？
+                            </div>
+                            <div class="chat-bubble bot">
+                                <div class="label">数税助手</div>
+                                📈 <strong>3月税务汇总：</strong><br>
+                                • 工资个税：¥1,850<br>
+                                • 稿酬个税：¥1,280<br>
+                                • 消费含增值税：¥342<br>
+                                <strong>综合税率：18.7%</strong>
+                            </div>
+                        </div>
+                        <div class="chat-input-mockup">
+                            <div class="chat-input-field">输入收支信息或提问...</div>
+                            <div class="chat-send-btn">➤</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tax Dashboard -->
+                <div class="mockup-card">
+                    <div class="mockup-header purple">
+                        <div>
+                            <div class="title">📊 税务仪表盘</div>
+                            <div class="subtitle">Tax Dashboard</div>
+                        </div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="dashboard-stats">
+                            <div class="stat-card highlight">
+                                <div class="stat-label">综合税率</div>
+                                <div class="stat-value">18.7%</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">本月纳税</div>
+                                <div class="stat-value">¥3,472</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">本月收入</div>
+                                <div class="stat-value">¥23,500</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">可抵扣项</div>
+                                <div class="stat-value">¥2,800</div>
+                            </div>
+                        </div>
+                        <div style="font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text-secondary);">月度纳税趋势</div>
+                        <div class="chart-placeholder">
+                            <div class="chart-bar blue" style="height: 45px;"></div>
+                            <div class="chart-bar blue" style="height: 55px;"></div>
+                            <div class="chart-bar blue" style="height: 40px;"></div>
+                            <div class="chart-bar blue" style="height: 65px;"></div>
+                            <div class="chart-bar blue" style="height: 50px;"></div>
+                            <div class="chart-bar blue" style="height: 70px;"></div>
+                            <div class="chart-bar blue" style="height: 60px;"></div>
+                            <div class="chart-bar blue" style="height: 75px;"></div>
+                            <div class="chart-bar green" style="height: 85px;"></div>
+                            <div class="chart-bar green" style="height: 90px;"></div>
+                            <div class="chart-bar green" style="height: 80px;"></div>
+                            <div class="chart-bar purple" style="height: 100px;"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text-muted);">
+                            <span>4月</span><span>5月</span><span>6月</span><span>7月</span><span>8月</span><span>9月</span><span>10月</span><span>11月</span><span>12月</span><span>1月</span><span>2月</span><span>3月</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features by Phase -->
+    <section class="section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">产品路线图</span>
+                <h2 class="section-title">功能规划</h2>
+                <p class="section-desc">分阶段实现个人税务管理的全场景覆盖</p>
+            </div>
+
+            <div class="phases">
+                <!-- Phase 1 -->
+                <div class="phase">
+                    <div class="phase-badge p1">阶段一 · 基础版</div>
+                    <h3 class="phase-title">增值税感知与基础记账</h3>
+                    <p class="phase-desc">帮助用户理解消费中的增值税，建立基础的收支记录能力</p>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <div class="feature-icon blue">🧮</div>
+                            <div class="feature-text">
+                                <div class="name">增值税计算器</div>
+                                <div class="desc">输入含税价，自动拆分税额</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon green">📷</div>
+                            <div class="feature-text">
+                                <div class="name">发票 OCR 扫描</div>
+                                <div class="desc">拍照识别发票金额与税率</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon purple">💬</div>
+                            <div class="feature-text">
+                                <div class="name">对话式录入</div>
+                                <div class="desc">用自然语言记录收支</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon orange">📊</div>
+                            <div class="feature-text">
+                                <div class="name">税务足迹</div>
+                                <div class="desc">查看累计纳税贡献</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon blue">📚</div>
+                            <div class="feature-text">
+                                <div class="name">税务知识</div>
+                                <div class="desc">增值税科普与政策解读</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon green">🔒</div>
+                            <div class="feature-text">
+                                <div class="name">本地存储</div>
+                                <div class="desc">数据加密，隐私优先</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 2 -->
+                <div class="phase">
+                    <div class="phase-badge p2">阶段二 · 进阶版</div>
+                    <h3 class="phase-title">综合税务管理与智能分析</h3>
+                    <p class="phase-desc">整合多源数据，提供全面的个人税务分析和管理能力</p>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <div class="feature-icon green">🏦</div>
+                            <div class="feature-text">
+                                <div class="name">多源数据导入</div>
+                                <div class="desc">银行流水/支付宝/微信账单</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon blue">🧠</div>
+                            <div class="feature-text">
+                                <div class="name">智能分类引擎</div>
+                                <div class="desc">AI 自动归类收支类型</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon purple">📈</div>
+                            <div class="feature-text">
+                                <div class="name">综合税率计算</div>
+                                <div class="desc">个税+增值税+其他税种汇总</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon orange">📋</div>
+                            <div class="feature-text">
+                                <div class="name">报表导出</div>
+                                <div class="desc">生成 PDF/Excel 税务报表</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon green">💡</div>
+                            <div class="feature-text">
+                                <div class="name">税务优化建议</div>
+                                <div class="desc">合法节税方案推荐</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon blue">📅</div>
+                            <div class="feature-text">
+                                <div class="name">年度汇算清缴</div>
+                                <div class="desc">辅助个税年度汇算</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 3 -->
+                <div class="phase">
+                    <div class="phase-badge p3">阶段三 · 专业版</div>
+                    <h3 class="phase-title">自由职业者与小微企业税务</h3>
+                    <p class="phase-desc">为自由职业者和小微企业主提供专业的税务管理工具</p>
+                    <div class="feature-grid">
+                        <div class="feature-item">
+                            <div class="feature-icon purple">💼</div>
+                            <div class="feature-text">
+                                <div class="name">多收入源管理</div>
+                                <div class="desc">工资/稿酬/经营所得分类</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon orange">📝</div>
+                            <div class="feature-text">
+                                <div class="name">发票管理</div>
+                                <div class="desc">进项/销项发票管理</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon green">🔔</div>
+                            <div class="feature-text">
+                                <div class="name">税务提醒</div>
+                                <div class="desc">申报期限/政策变更提醒</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon blue">👥</div>
+                            <div class="feature-text">
+                                <div class="name">税务顾问对接</div>
+                                <div class="desc">连接专业税务师</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon purple">🌐</div>
+                            <div class="feature-text">
+                                <div class="name">跨境税务</div>
+                                <div class="desc">海外收入税务处理</div>
+                            </div>
+                        </div>
+                        <div class="feature-item">
+                            <div class="feature-icon orange">📊</div>
+                            <div class="feature-text">
+                                <div class="name">行业基准对比</div>
+                                <div class="desc">同行业税负水平参考</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="brand">Count On It · 数税</div>
+        <p class="copy">让每个人都能看懂自己的税务 · 产品概念设计</p>
+    </footer>
+</body>
+</html>

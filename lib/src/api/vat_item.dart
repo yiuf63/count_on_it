@@ -4,13 +4,13 @@ import 'package:count_on_it/src/api/vat_calculator.dart';
 class VATItem {
   final String id;
   final String name;
-  
+
   /// Total amount paid (tax-inclusive).
   final double totalAmount;
-  
+
   /// The tax rate applied (e.g., 0.13).
   final double taxRate;
-  
+
   /// The calculation result associated with this item.
   late final VATResult vatResult;
 

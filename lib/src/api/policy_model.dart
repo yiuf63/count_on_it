@@ -56,11 +56,19 @@ class PolicyConfig {
   final List<EduArticle> articles;
   final List<TaxMatcher> matchers;
 
+  /// 税率知识库（新增）
+  final List<TaxCategory> categories;
+
+  /// 附加税规则（新增）
+  final SurchargeRules? surchargeRules;
+
   PolicyConfig({
     required this.version,
     required this.rates,
     required this.articles,
     required this.matchers,
+    this.categories = const [],
+    this.surchargeRules,
   });
 
   Map<String, dynamic> toJson() => {
@@ -68,6 +76,8 @@ class PolicyConfig {
         'rates': rates.map((e) => e.toJson()).toList(),
         'articles': articles.map((e) => e.toJson()).toList(),
         'matchers': matchers.map((e) => e.toJson()).toList(),
+        'categories': categories.map((e) => e.toJson()).toList(),
+        'surcharge_rules': surchargeRules?.toJson(),
       };
 
   factory PolicyConfig.fromJson(Map<String, dynamic> json) => PolicyConfig(
@@ -83,6 +93,14 @@ class PolicyConfig {
                 .map((e) => TaxMatcher.fromJson(e as Map<String, dynamic>))
                 .toList()
             : [],
+        categories: (json['categories'] != null)
+            ? (json['categories'] as List)
+                .map((e) => TaxCategory.fromJson(e as Map<String, dynamic>))
+                .toList()
+            : [],
+        surchargeRules: json['surcharge_rules'] != null
+            ? SurchargeRules.fromJson(json['surcharge_rules'])
+            : null,
       );
 }
 
@@ -107,5 +125,200 @@ class TaxMatcher {
         keywords: List<String>.from(json['keywords'] as List),
         targetType: json['target_type'] as String?,
         targetRateId: json['target_rate_id'] as String?,
+      );
+}
+
+/// 消费税计税方式
+enum ConsumptionTaxType {
+  adValorem, // 从价计征
+  specific, // 从量计征
+  composite, // 复合计征
+}
+
+/// 消费税配置
+class ConsumptionTaxConfig {
+  final ConsumptionTaxType type;
+
+  /// 从价税率
+  final double? rate;
+
+  /// 从量税额
+  final double? amountPerUnit;
+
+  /// 单位
+  final String? unit;
+
+  /// 复合计税时的从价部分税率
+  final double? compositeRate;
+
+  /// 复合计税时的从量部分
+  final double? compositeAmountPerUnit;
+
+  ConsumptionTaxConfig({
+    required this.type,
+    this.rate,
+    this.amountPerUnit,
+    this.unit,
+    this.compositeRate,
+    this.compositeAmountPerUnit,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'type': type.name,
+        'rate': rate,
+        'amount_per_unit': amountPerUnit,
+        'unit': unit,
+        'composite_rate': compositeRate,
+        'composite_amount_per_unit': compositeAmountPerUnit,
+      };
+
+  factory ConsumptionTaxConfig.fromJson(Map<String, dynamic> json) =>
+      ConsumptionTaxConfig(
+        type: ConsumptionTaxType.values.firstWhere(
+          (e) => e.name == json['type'],
+          orElse: () => ConsumptionTaxType.adValorem,
+        ),
+        rate: (json['rate'] as num?)?.toDouble(),
+        amountPerUnit: (json['amount_per_unit'] as num?)?.toDouble(),
+        unit: json['unit'] as String?,
+        compositeRate: (json['composite_rate'] as num?)?.toDouble(),
+        compositeAmountPerUnit:
+            (json['composite_amount_per_unit'] as num?)?.toDouble(),
+      );
+}
+
+/// 价格阈值（用于区分高档商品）
+class PriceThreshold {
+  final double pricePerUnit;
+  final String unit;
+  final String? description;
+
+  PriceThreshold({
+    required this.pricePerUnit,
+    required this.unit,
+    this.description,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'price_per_unit': pricePerUnit,
+        'unit': unit,
+        'description': description,
+      };
+
+  factory PriceThreshold.fromJson(Map<String, dynamic> json) => PriceThreshold(
+        pricePerUnit: (json['price_per_unit'] as num).toDouble(),
+        unit: json['unit'] as String,
+        description: json['description'] as String?,
+      );
+}
+
+/// 税目类别
+class TaxCategory {
+  final String id;
+  final String name;
+  final String? parent;
+  final List<String> keywords;
+  final List<String> examples;
+
+  /// 增值税税率
+  final double vatRate;
+
+  /// 消费税（可能为空）
+  final ConsumptionTaxConfig? consumptionTax;
+
+  /// 法规依据
+  final String legalBasis;
+  final String? legalUrl;
+
+  /// 备注
+  final String? notes;
+
+  /// 价格阈值（用于区分高档/普通）
+  final PriceThreshold? priceThreshold;
+
+  /// 税收编码（匹配税务系统）
+  final String? taxCode;
+
+  TaxCategory({
+    required this.id,
+    required this.name,
+    this.parent,
+    required this.keywords,
+    required this.examples,
+    required this.vatRate,
+    this.consumptionTax,
+    required this.legalBasis,
+    this.legalUrl,
+    this.notes,
+    this.priceThreshold,
+    this.taxCode,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'parent': parent,
+        'keywords': keywords,
+        'examples': examples,
+        'vat_rate': vatRate,
+        'consumption_tax': consumptionTax?.toJson(),
+        'legal_basis': legalBasis,
+        'legal_url': legalUrl,
+        'notes': notes,
+        'price_threshold': priceThreshold?.toJson(),
+        'tax_code': taxCode,
+      };
+
+  factory TaxCategory.fromJson(Map<String, dynamic> json) => TaxCategory(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        parent: json['parent'] as String?,
+        keywords: List<String>.from(json['keywords'] as List? ?? []),
+        examples: List<String>.from(json['examples'] as List? ?? []),
+        vatRate: (json['vat_rate'] as num).toDouble(),
+        consumptionTax: json['consumption_tax'] != null
+            ? ConsumptionTaxConfig.fromJson(json['consumption_tax'])
+            : null,
+        legalBasis: json['legal_basis'] as String,
+        legalUrl: json['legal_url'] as String?,
+        notes: json['notes'] as String?,
+        priceThreshold: json['price_threshold'] != null
+            ? PriceThreshold.fromJson(json['price_threshold'])
+            : null,
+        taxCode: json['tax_code'] as String?,
+      );
+}
+
+/// 城建税地区级别
+enum UrbanLevel {
+  urban, // 市区：7%
+  county, // 县城/镇：5%
+  rural, // 其他地区：1%
+}
+
+/// 附加税规则
+class SurchargeRules {
+  final Map<String, double> urbanMaintenance; // 城建税：urban/county/rural
+  final double education; // 教育费附加
+  final double localEducation; // 地方教育附加
+
+  SurchargeRules({
+    required this.urbanMaintenance,
+    required this.education,
+    required this.localEducation,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'urban_maintenance': urbanMaintenance,
+        'education': education,
+        'local_education': localEducation,
+      };
+
+  factory SurchargeRules.fromJson(Map<String, dynamic>? json) => SurchargeRules(
+        urbanMaintenance: json != null
+            ? Map<String, double>.from(json['urban_maintenance'] as Map? ?? {})
+            : {'urban': 0.07, 'county': 0.05, 'rural': 0.01},
+        education: (json?['education'] as num?)?.toDouble() ?? 0.03,
+        localEducation: (json?['local_education'] as num?)?.toDouble() ?? 0.02,
       );
 }

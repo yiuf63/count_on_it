@@ -9,7 +9,7 @@ class OCRParser {
   /// 从 OCR 识别出的文本中提取可能的消费总额和商户名称。
   OCRResult parse(String text) {
     final lines = text.split('\n').where((l) => l.trim().isNotEmpty).toList();
-    
+
     // 假设第一行是非空商户名
     String? merchantName;
     if (lines.isNotEmpty) {
@@ -35,12 +35,12 @@ class OCRParser {
 
     for (var line in lines) {
       final upperLine = line.toUpperCase().replaceAll(' ', '');
-      
+
       for (var keyword in keywords) {
         if (upperLine.contains(keyword)) {
           final regExp = RegExp(r'(\d+\.\d{2})|(\d+\.\d{1})|(\d+)');
           final matches = regExp.allMatches(upperLine);
-          
+
           if (matches.isNotEmpty) {
             final amountStr = matches.first.group(0);
             if (amountStr != null) {

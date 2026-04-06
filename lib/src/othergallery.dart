@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 
  */
 void main() {
-  print("otherGallery");
+  debugPrint("otherGallery");
   runApp(GalleryApp());
 }
 
