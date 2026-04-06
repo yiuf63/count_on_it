@@ -4,12 +4,14 @@ import 'package:image_picker/image_picker.dart';
 class ChatInputBar extends StatefulWidget {
   final Function(String text) onTextSubmitted;
   final Function(XFile image) onImageSelected;
+  final Function(dynamic file)? onInvoiceSelected;
   final bool isOffline;
 
   const ChatInputBar({
     super.key,
     required this.onTextSubmitted,
     required this.onImageSelected,
+    this.onInvoiceSelected,
     this.isOffline = false,
   });
 
@@ -38,6 +40,13 @@ class _ChatInputBarState extends State<ChatInputBar> {
     final image = await _picker.pickImage(source: ImageSource.gallery);
     if (image != null) {
       widget.onImageSelected(image);
+    }
+  }
+
+  Future<void> _pickInvoice() async {
+    final file = await _picker.pickMedia();
+    if (file != null && widget.onInvoiceSelected != null) {
+      widget.onInvoiceSelected!(file);
     }
   }
 
@@ -108,6 +117,11 @@ class _ChatInputBarState extends State<ChatInputBar> {
                   icon: const Icon(Icons.photo),
                   onPressed: _pickImage,
                   tooltip: '选择图片',
+                ),
+                IconButton(
+                  icon: const Icon(Icons.receipt_long),
+                  onPressed: _pickInvoice,
+                  tooltip: '上传发票',
                 ),
                 IconButton(
                   icon: const Icon(Icons.send),

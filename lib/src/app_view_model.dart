@@ -8,6 +8,8 @@ import 'api/account_service.dart';
 import 'api/network_checker.dart';
 import 'api/policy_service.dart';
 import 'api/llm_config.dart';
+import 'api/invoice_parser_coordinator.dart';
+import 'api/invoice_llm_parser.dart';
 
 enum TimelineItemType {
   dateHeader,
@@ -314,6 +316,64 @@ class AppViewModel with ChangeNotifier {
 
   Future<void> processImageInput(XFile image) async {
     processUserInput('图片输入（即将支持）');
+  }
+
+  Future<void> processInvoiceInput(dynamic file) async {
+    _timelineItems.insert(0, TimelineItem.processing());
+    notifyListeners();
+
+    try {
+      final coordinator = InvoiceParserCoordinator(
+        llmParser: _llmService != null
+            ? InvoiceLLMParser(apiKey: _llmService!.config.apiKey)
+            : null,
+      );
+
+      String? text;
+      String? imageBase64;
+
+      if (file is XFile) {
+        // File selected - could convert to base64 for LLM processing
+      }
+
+      final result =
+          await coordinator.parse(text: text, imageBase64: imageBase64);
+
+      if (result != null) {
+        final tx = Transaction(
+          amount: result.amount,
+          type: TransactionType.expense,
+          category: '发票消费',
+          merchantName: result.merchantName,
+          source: RecordSource.invoicePdf,
+          status: RecordStatus.confirmed,
+        );
+
+        if (result.rate != null) {
+          final taxRecord = TaxRecord(
+            totalAmount: result.amount,
+            rate: result.rate!,
+            vatAmount: result.tax,
+            netAmount: result.amount - result.tax,
+            dateTime: DateTime.now(),
+            merchantName: result.merchantName,
+            source: RecordSource.invoicePdf,
+            status: RecordStatus.confirmed,
+            confidence: 1.0,
+          );
+          await _db.insertRecord(taxRecord);
+        }
+
+        await _accountService.recordTransaction(tx);
+        await _loadData();
+      } else {
+        _timelineItems.insert(0, TimelineItem.error('无法解析发票，请重试'));
+      }
+    } catch (e) {
+      _timelineItems.insert(0, TimelineItem.error('解析发票失败: $e'));
+    }
+
+    notifyListeners();
   }
 }
 

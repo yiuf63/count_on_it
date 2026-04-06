@@ -5,13 +5,13 @@ import 'llm_config.dart';
 
 class LLMService {
   final Dio _httpClient;
-  final LLMConfig _config;
+  final LLMConfig config;
 
   LLMService({
     required String apiKey,
     String baseUrl = 'https://api.openai.com/v1',
     String model = 'gpt-4o-mini',
-  })  : _config = LLMConfig(apiKey: apiKey, baseUrl: baseUrl, model: model),
+  })  : config = LLMConfig(apiKey: apiKey, baseUrl: baseUrl, model: model),
         _httpClient = Dio(BaseOptions(
           baseUrl: baseUrl,
           headers: {
@@ -104,7 +104,7 @@ class LLMService {
     final response = await _httpClient.post(
       '/chat/completions',
       data: {
-        'model': _config.model,
+        'model': config.model,
         'messages': [
           {
             'role': 'system',
@@ -113,8 +113,8 @@ class LLMService {
           {'role': 'user', 'content': prompt},
         ],
         'response_format': {'type': 'json_object'},
-        'temperature': _config.temperature,
-        'max_tokens': _config.maxTokens,
+        'temperature': config.temperature,
+        'max_tokens': config.maxTokens,
       },
     );
 
@@ -140,7 +140,7 @@ ${previousQuestions.map((q) => '- $q').join('\n')}
     final response = await _httpClient.post(
       '/chat/completions',
       data: {
-        'model': _config.model,
+        'model': config.model,
         'messages': [
           {
             'role': 'system',
@@ -149,8 +149,8 @@ ${previousQuestions.map((q) => '- $q').join('\n')}
           {'role': 'user', 'content': prompt},
         ],
         'response_format': {'type': 'json_object'},
-        'temperature': _config.temperature,
-        'max_tokens': _config.maxTokens,
+        'temperature': config.temperature,
+        'max_tokens': config.maxTokens,
       },
     );
 
