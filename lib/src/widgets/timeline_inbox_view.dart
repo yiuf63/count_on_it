@@ -59,6 +59,7 @@ class TimelineInboxView extends StatelessWidget {
               ChatInputBar(
                 onTextSubmitted: (text) => vm.processUserInput(text),
                 onImageSelected: (image) => vm.processImageInput(image),
+                onInvoiceSelected: (file) => vm.processInvoiceInput(file),
                 isOffline: vm.isOffline,
               ),
             ],
@@ -93,6 +94,7 @@ class TimelineInboxView extends StatelessWidget {
         ChatInputBar(
           onTextSubmitted: (text) => vm.processUserInput(text),
           onImageSelected: (image) => vm.processImageInput(image),
+          onInvoiceSelected: (file) => vm.processInvoiceInput(file),
           isOffline: vm.isOffline,
         ),
       ],
