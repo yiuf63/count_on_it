@@ -212,13 +212,13 @@ class TaxKnowledgeBase {
       ),
       TaxCategory(
         id: 'service_taxi',
-        name: '出租车服务',
+        name: '出租车/网约车',
         keywords: ['出租车', '滴滴', '网约车', '打车'],
         examples: ['滴滴出行', '出租车', 'Uber'],
-        vatRate: 0.03,
+        vatRate: 0.06,
         consumptionTax: null,
         legalBasis: '财税 [2016]36 号',
-        notes: '公共交通服务适用简易计税 3%',
+        notes: '陆路运输服务适用 6% 税率',
         taxCode: '3070101',
       ),
 
@@ -247,12 +247,12 @@ class TaxKnowledgeBase {
       TaxCategory(
         id: 'retail_pharmacy',
         name: '药品零售',
-        keywords: ['药店', '药品', '药房', '同仁堂'],
+        keywords: ['药店', '药品', '药房', '同仁堂', '大药房', '益丰', '老百姓'],
         examples: ['感冒药', '维生素', '创可贴'],
         vatRate: 0.13,
         consumptionTax: null,
         legalBasis: '财税 [2019]39 号',
-        notes: '部分药品可能适用低税率或免税',
+        notes: '药品零售适用 13% 税率',
         taxCode: '104',
       ),
 
@@ -276,6 +276,58 @@ class TaxKnowledgeBase {
         consumptionTax: null,
         legalBasis: '财税 [2016]36 号',
         taxCode: '3070701',
+      ),
+
+      // ========== 教育服务 ==========
+      TaxCategory(
+        id: 'service_education',
+        name: '教育培训',
+        keywords: ['培训', '教育', '辅导', '课程', '新东方', '学而思'],
+        examples: ['英语培训', '数学辅导', '技能培训'],
+        vatRate: 0.06,
+        consumptionTax: null,
+        legalBasis: '财税 [2016]36 号',
+        notes: '教育服务适用 6% 税率',
+        taxCode: '3070801',
+      ),
+
+      // ========== 电信服务 ==========
+      TaxCategory(
+        id: 'service_telecom',
+        name: '电信服务',
+        keywords: ['电信', '移动', '联通', '通信', '运营商', '宽带', '话费'],
+        examples: ['中国移动', '中国联通', '中国电信'],
+        vatRate: 0.06,
+        consumptionTax: null,
+        legalBasis: '财税 [2016]36 号',
+        notes: '基础电信服务适用 6% 税率',
+        taxCode: '3070201',
+      ),
+
+      // ========== 公用事业 ==========
+      TaxCategory(
+        id: 'service_utility',
+        name: '公用事业',
+        keywords: ['电费', '水电', '燃气', '天然气', '自来水'],
+        examples: ['电费', '水费', '燃气费'],
+        vatRate: 0.13,
+        consumptionTax: null,
+        legalBasis: '财税 [2019]39 号',
+        notes: '电力、燃气等适用 13% 税率',
+        taxCode: '10801',
+      ),
+
+      // ========== 健身服务 ==========
+      TaxCategory(
+        id: 'service_fitness',
+        name: '健身服务',
+        keywords: ['健身', '游泳', '瑜伽', '健身房', '威尔士', '一兆韦德'],
+        examples: ['健身房', '瑜伽课', '游泳馆'],
+        vatRate: 0.06,
+        consumptionTax: null,
+        legalBasis: '财税 [2016]36 号',
+        notes: '文化体育服务适用 6% 税率',
+        taxCode: '3070602',
       ),
     ];
   }
@@ -324,13 +376,27 @@ class TaxKnowledgeBase {
   Future<List<TaxCategory>> inferFromMerchant(String merchantName) async {
     final nameLower = merchantName.toLowerCase();
 
-    // 精确匹配关键词
+    // 精确匹配关键词 + 示例
     final results = <TaxCategory>[];
     for (final category in _categories) {
+      bool matched = false;
+
+      // 检查关键词
       for (final keyword in category.keywords) {
         if (nameLower.contains(keyword.toLowerCase())) {
           results.add(category);
+          matched = true;
           break;
+        }
+      }
+
+      // 如果关键词没匹配，检查示例
+      if (!matched) {
+        for (final example in category.examples) {
+          if (nameLower.contains(example.toLowerCase())) {
+            results.add(category);
+            break;
+          }
         }
       }
     }
