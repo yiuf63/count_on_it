@@ -61,6 +61,7 @@ class SettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.read<AppViewModel>();
     return Scaffold(
       appBar: AppBar(
         title: const Text('设置'),
@@ -71,19 +72,26 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.dark_mode),
             title: const Text('深色模式'),
             trailing: Switch(
-              value: Theme.of(context).brightness == Brightness.dark,
+              value: vm.isDarkMode,
               onChanged: (value) {
-                // TODO: Implement dark mode toggle
+                vm.toggleDarkMode();
               },
             ),
           ),
           ListTile(
             leading: const Icon(Icons.file_download),
             title: const Text('导出数据'),
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('导出功能即将上线')),
-              );
+            onTap: () async {
+              final data = await vm.exportData();
+              if (data != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('数据已导出')),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('导出失败，请重试')),
+                );
+              }
             },
           ),
           ListTile(

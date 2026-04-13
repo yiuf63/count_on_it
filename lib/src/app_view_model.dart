@@ -73,6 +73,7 @@ class AppViewModel with ChangeNotifier {
   LLMService? _llmService;
 
   int _selectedNavIndex = 0;
+  bool _isDarkMode = false;
   List<TimelineItem> _timelineItems = [];
   List<Transaction> _transactions = [];
   List<TaxRecord> _taxRecords = [];
@@ -81,6 +82,7 @@ class AppViewModel with ChangeNotifier {
   String? _lastUserInput;
 
   int get selectedNavIndex => _selectedNavIndex;
+  bool get isDarkMode => _isDarkMode;
   List<TimelineItem> get timelineItems => _timelineItems;
   List<Transaction> get transactions => _transactions;
   List<TaxRecord> get taxRecords => _taxRecords;
@@ -90,6 +92,25 @@ class AppViewModel with ChangeNotifier {
   void setSelectedNavIndex(int index) {
     _selectedNavIndex = index;
     notifyListeners();
+  }
+
+  void toggleDarkMode() {
+    _isDarkMode = !_isDarkMode;
+    notifyListeners();
+  }
+
+  Future<String?> exportData() async {
+    try {
+      final data = StringBuffer();
+      data.writeln('时间,金额,商户,税额,税率');
+      for (final r in _taxRecords) {
+        data.writeln(
+            '${r.dateTime},${r.totalAmount},${r.merchantName},${r.vatAmount},${r.rate}');
+      }
+      return data.toString();
+    } catch (e) {
+      return null;
+    }
   }
 
   double get comprehensiveTaxRate {

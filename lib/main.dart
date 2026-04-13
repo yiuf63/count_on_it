@@ -17,11 +17,20 @@ class CountOnItApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<AppViewModel>();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: '记账有方',
+      themeMode: vm.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E3A5F)),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1E3A5F),
+          brightness: Brightness.dark,
+        ),
         useMaterial3: true,
       ),
       home: const BottomNavScaffold(),
