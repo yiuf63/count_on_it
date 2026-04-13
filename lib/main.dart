@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'src/app_view_model.dart';
-import 'src/widgets/timeline_inbox_view.dart';
+import 'src/widgets/bottom_nav_scaffold.dart';
 
 void main() {
   runApp(
@@ -19,12 +19,12 @@ class CountOnItApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Count On It',
+      title: '记账有方',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E3A5F)),
         useMaterial3: true,
       ),
-      home: const TimelineInboxView(),
+      home: const BottomNavScaffold(),
     );
   }
 }

@@ -72,6 +72,7 @@ class AppViewModel with ChangeNotifier {
   late MessageProcessor _messageProcessor;
   LLMService? _llmService;
 
+  int _selectedNavIndex = 0;
   List<TimelineItem> _timelineItems = [];
   List<Transaction> _transactions = [];
   List<TaxRecord> _taxRecords = [];
@@ -79,11 +80,17 @@ class AppViewModel with ChangeNotifier {
   bool _isOffline = false;
   String? _lastUserInput;
 
+  int get selectedNavIndex => _selectedNavIndex;
   List<TimelineItem> get timelineItems => _timelineItems;
   List<Transaction> get transactions => _transactions;
   List<TaxRecord> get taxRecords => _taxRecords;
   List<Account> get accounts => _accounts;
   bool get isOffline => _isOffline;
+
+  void setSelectedNavIndex(int index) {
+    _selectedNavIndex = index;
+    notifyListeners();
+  }
 
   double get comprehensiveTaxRate {
     final totalTax = _taxRecords.fold<double>(0, (s, r) => s + r.vatAmount);
