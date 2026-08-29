@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:universal_io/io.dart';
 
 /// 网络状态检查器
 class NetworkChecker {
@@ -7,23 +9,20 @@ class NetworkChecker {
 
   final StreamController<bool> _statusController =
       StreamController<bool>.broadcast();
+  StreamSubscription<InternetConnectionStatus>? _statusSubscription;
   bool? _lastKnownStatus;
 
   factory NetworkChecker() => _instance;
 
   NetworkChecker._internal() {
-    // 监听网络状态变化
-    _InternetConnectionChecker().onStatusChange.listen((status) {
-      final isOnline = status == InternetConnectionStatus.connected;
-      if (_lastKnownStatus != isOnline) {
-        _lastKnownStatus = isOnline;
-        _statusController.add(isOnline);
-      }
-    });
+    _statusController.onListen = _ensureMonitoring;
+    _statusController.onCancel = _stopMonitoringIfIdle;
   }
 
   /// 检查当前是否在线
   Future<bool> isOnline() async {
+    // Web 端无法做 DNS 探测，V1 无网络功能，直接视为在线
+    if (kIsWeb) return true;
     try {
       final result = await _InternetConnectionChecker().hasConnection;
       _lastKnownStatus = result;
@@ -40,7 +39,26 @@ class NetworkChecker {
   bool? get lastKnownStatus => _lastKnownStatus;
 
   void dispose() {
+    _statusSubscription?.cancel();
+    _statusSubscription = null;
     _statusController.close();
+  }
+
+  void _ensureMonitoring() {
+    _statusSubscription ??=
+        _InternetConnectionChecker().onStatusChange.listen((status) {
+      final isOnline = status == InternetConnectionStatus.connected;
+      if (_lastKnownStatus != isOnline) {
+        _lastKnownStatus = isOnline;
+        _statusController.add(isOnline);
+      }
+    });
+  }
+
+  void _stopMonitoringIfIdle() {
+    if (_statusController.hasListener) return;
+    _statusSubscription?.cancel();
+    _statusSubscription = null;
   }
 }
 

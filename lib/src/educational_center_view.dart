@@ -1,29 +1,55 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'vat_view_model.dart';
-import 'article_detail_view.dart';
 
-class EducationalCenterView extends StatelessWidget {
+import 'article_detail_view.dart';
+import 'api/policy_model.dart';
+import 'api/policy_service.dart';
+
+class EducationalCenterView extends StatefulWidget {
   const EducationalCenterView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final viewModel = context.watch<VATViewModel>();
-    final articles = viewModel.policyConfig?.articles ?? [];
+  State<EducationalCenterView> createState() => _EducationalCenterViewState();
+}
 
+class _EducationalCenterViewState extends State<EducationalCenterView> {
+  final PolicyService _policyService = PolicyService();
+  List<EduArticle> _articles = <EduArticle>[];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadArticles();
+  }
+
+  Future<void> _loadArticles() async {
+    if (_policyService.currentConfig == null) {
+      await _policyService.init();
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _articles = _policyService.currentConfig?.articles ?? <EduArticle>[];
+      _isLoading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('增值税科普中心'),
         centerTitle: true,
       ),
-      body: articles.isEmpty
+      body: _isLoading
           ? _buildEmptyState(context)
           : ListView.separated(
               padding: const EdgeInsets.all(24),
-              itemCount: articles.length,
+              itemCount: _articles.length,
               separatorBuilder: (_, __) => const SizedBox(height: 16),
               itemBuilder: (context, index) {
-                final article = articles[index];
+                final article = _articles[index];
                 return Card(
                   elevation: 0,
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -60,7 +86,10 @@ class EducationalCenterView extends StatelessWidget {
           Icon(Icons.library_books_outlined,
               size: 64, color: Theme.of(context).colorScheme.outline),
           const SizedBox(height: 16),
-          const Text('正在加载科普内容...', style: TextStyle(fontSize: 16)),
+          Text(
+            _isLoading ? '正在加载科普内容...' : '暂无科普内容',
+            style: const TextStyle(fontSize: 16),
+          ),
         ],
       ),
     );

@@ -54,6 +54,9 @@ class _InvoiceScannerViewState extends State<InvoiceScannerView> {
                 _handleScan(barcode.displayValue ?? barcode.rawValue);
               }
             },
+            errorBuilder: (context, exception, child) {
+              return _buildCameraError(context, exception, child);
+            },
             controller: _controller ??= MobileScannerController(
               detectionSpeed: DetectionSpeed.normal,
               torchEnabled: false,
@@ -137,6 +140,42 @@ class _InvoiceScannerViewState extends State<InvoiceScannerView> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// 相机不可用时的兜底（Web 权限拒绝、无摄像头设备等）
+  Widget _buildCameraError(
+      BuildContext context, MobileScannerException exception, Widget? child) {
+    return Container(
+      color: Colors.black,
+      padding: const EdgeInsets.all(32),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.videocam_off, color: Colors.white54, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              '无法打开相机',
+              style: TextStyle(color: Colors.white, fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '请检查相机权限设置，或改用"粘贴电子发票内容"入口。',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 13,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('返回'),
+            ),
+          ],
+        ),
       ),
     );
   }

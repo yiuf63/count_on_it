@@ -7,6 +7,7 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    DatabaseService.useTestDatabase('database_migration_test.db');
   });
 
   group('DatabaseService', () {

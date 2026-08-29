@@ -131,21 +131,42 @@ class TaxRecord {
 }
 
 class DatabaseService {
-  static final DatabaseService _instance = DatabaseService._internal();
-  static Database? _database;
+  static final Map<String, DatabaseService> _instances =
+      <String, DatabaseService>{};
+  static final Map<String, Database?> _databases = <String, Database?>{};
+  static String? _databaseNameOverride;
 
-  factory DatabaseService() => _instance;
+  final String _databaseName;
 
-  DatabaseService._internal();
-
-  Future<Database> get database async {
-    if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+  factory DatabaseService({String databaseName = 'tax_footprint.db'}) {
+    return _instances.putIfAbsent(
+      databaseName,
+      () => DatabaseService._internal(databaseName),
+    );
   }
 
-  Future<Database> _initDatabase() async {
-    final path = join(await getDatabasesPath(), 'tax_footprint.db');
+  DatabaseService._internal(this._databaseName);
+
+  static void useTestDatabase(String databaseName) {
+    _databaseNameOverride = databaseName;
+  }
+
+  static void clearTestDatabaseOverride() {
+    _databaseNameOverride = null;
+  }
+
+  Future<Database> get database async {
+    final databaseName = _databaseNameOverride ?? _databaseName;
+    final existingDatabase = _databases[databaseName];
+    if (existingDatabase != null) return existingDatabase;
+
+    final initializedDatabase = await _initDatabase(databaseName);
+    _databases[databaseName] = initializedDatabase;
+    return initializedDatabase;
+  }
+
+  Future<Database> _initDatabase(String databaseName) async {
+    final path = join(await getDatabasesPath(), databaseName);
     return await openDatabase(
       path,
       version: 4,
@@ -382,6 +403,20 @@ class DatabaseService {
       'tax_records',
       record.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+
+    if (record.merchantName != null && record.merchantName!.isNotEmpty) {
+      await updateMerchantPreference(record.merchantName!, record.rate, null);
+    }
+  }
+
+  Future<void> updateRecord(TaxRecord record) async {
+    final db = await database;
+    await db.update(
+      'tax_records',
+      record.toMap(),
+      where: 'id = ?',
+      whereArgs: [record.id],
     );
 
     if (record.merchantName != null && record.merchantName!.isNotEmpty) {

@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'api/models.dart';
 import 'api/database_service.dart';
 import 'api/llm_service.dart';
@@ -8,9 +12,15 @@ import 'api/account_service.dart';
 import 'api/network_checker.dart';
 import 'api/policy_service.dart';
 import 'api/llm_config.dart';
+import 'api/bill_importer.dart';
+import 'api/bill_tax_estimator.dart';
+import 'api/invoice_parser.dart';
+import 'api/invoice_pdf_parser.dart';
 import 'api/invoice_parser_coordinator.dart';
 import 'api/invoice_llm_parser.dart';
 import 'api/image_ocr_service.dart';
+import 'api/merchant_rate_library.dart';
+import 'api/salary_tax_calculator.dart';
 
 enum TimelineItemType {
   dateHeader,
@@ -71,6 +81,7 @@ class AppViewModel with ChangeNotifier {
   final PolicyService _policyService = PolicyService();
   late MessageProcessor _messageProcessor;
   LLMService? _llmService;
+  StreamSubscription<bool>? _networkStatusSubscription;
 
   int _selectedNavIndex = 0;
   bool _isDarkMode = false;
@@ -160,7 +171,8 @@ class AppViewModel with ChangeNotifier {
     );
 
     await _loadData();
-    _network.onStatusChange.listen((online) {
+    await loadSalaryProfile();
+    _networkStatusSubscription = _network.onStatusChange.listen((online) {
       _isOffline = !online;
       notifyListeners();
     });
@@ -318,6 +330,12 @@ class AppViewModel with ChangeNotifier {
     }
   }
 
+  Future<void> deleteTaxRecord(int id) async {
+    await _db.deleteRecord(id);
+    await _loadData();
+    notifyListeners();
+  }
+
   Future<void> upgradeToLLM(Transaction transaction) async {
     if (_llmService == null || !(await _network.isOnline())) return;
 
@@ -437,6 +455,181 @@ class AppViewModel with ChangeNotifier {
     }
 
     notifyListeners();
+  }
+
+  // ---- V1：工资透视（纯本地）----
+
+  SalaryTaxBreakdown? _salaryBreakdown;
+  SalaryTaxBreakdown? get salaryBreakdown => _salaryBreakdown;
+
+  /// 保存工资画像并重算税负光谱。纯本地计算与存储。
+  Future<void> saveSalaryInput(SalaryTaxInput input) async {
+    _salaryBreakdown = const SalaryTaxCalculator().calculate(input);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble('salary_monthly_gross', input.monthlyGross);
+      await prefs.setString('salary_city', input.city.name);
+      await prefs.setDouble('salary_housing_fund_rate', input.housingFundRate);
+      await prefs.setDouble(
+          'salary_special_deduction', input.monthlySpecialAdditionalDeduction);
+    } catch (e) {
+      debugPrint('工资画像保存失败（不影响计算）: $e');
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadSalaryProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final gross = prefs.getDouble('salary_monthly_gross');
+      final cityKey = prefs.getString('salary_city');
+      if (gross == null || cityKey == null) return;
+      CityProfile? city;
+      for (final c in CityProfile.builtIn.values) {
+        if (c.name == cityKey) {
+          city = c;
+          break;
+        }
+      }
+      _salaryBreakdown = const SalaryTaxCalculator().calculate(SalaryTaxInput(
+        monthlyGross: gross,
+        city: city,
+        housingFundRate: prefs.getDouble('salary_housing_fund_rate'),
+        monthlySpecialAdditionalDeduction:
+            prefs.getDouble('salary_special_deduction') ?? 0,
+      ));
+    } catch (e) {
+      debugPrint('工资画像读取失败: $e');
+    }
+  }
+
+  // ---- V1：发票（真值入口）----
+
+  /// 从发票二维码内容解析并落库。税额为票面真值。
+  Future<TaxRecord?> addInvoiceFromQR(String qrCode) async {
+    final data = InvoiceParser().parse(qrCode);
+    if (data == null) return null;
+
+    final record = TaxRecord(
+      totalAmount: data.totalAmount,
+      rate: data.totalAmount == 0 ? 0 : data.taxAmount / data.totalAmount,
+      vatAmount: data.taxAmount,
+      netAmount: data.amountExcludingTax,
+      dateTime: _parseInvoiceDate(data.date),
+      merchantName: null, // 二维码不含商户名，V2 由用户补选品类
+      taxId: '${data.invoiceCode}-${data.invoiceNumber}',
+      source: RecordSource.invoicePdf,
+      status: RecordStatus.confirmed,
+      confidence: 1.0,
+    );
+    await _db.insertRecord(record);
+    await _loadData();
+    notifyListeners();
+    // 回读带数据库 id 的记录（商户标注需要 id）
+    for (final r in _taxRecords) {
+      if (r.taxId == record.taxId) return r;
+    }
+    return record;
+  }
+
+  // ---- V2：账单估算轨（与发票真值严格分离）----
+
+  BillImportSummary? _billSummary;
+  BillImportSummary? get billSummary => _billSummary;
+
+  /// 导入账单 CSV 文本，产出带区间与依据的税额估算。
+  /// 注意：账单估算不写入 TaxRecord（那是真值表），只在内存中汇总。
+  /// 估算税率优先使用本机发票实测档案（≥10 张的商户）。
+  Future<BillImportSummary?> importBillText(String csvText) async {
+    final entries = BillImporter().parse(csvText);
+    if (entries.isEmpty) return null;
+
+    final estimator = BillTaxEstimator(
+      measuredProfiles: MerchantRateLibrary.aggregate(_taxRecords),
+    );
+    final summary = await estimator.estimateAll(entries);
+    _billSummary = summary;
+    notifyListeners();
+    return summary;
+  }
+
+  /// 本机商户实测税率档案（来自已标注的发票真值）
+  List<MerchantRateProfile> get merchantRateProfiles =>
+      MerchantRateLibrary.aggregate(_taxRecords);
+
+  /// 为已落库的发票记录标注商户名/品类。
+  /// 二维码不含商户信息，由用户补录（V2 众包税率库的结构化数据源）。
+  Future<void> annotateInvoiceMerchant(
+      int recordId, String merchantName) async {
+    final name = merchantName.trim();
+    if (name.isEmpty) return;
+
+    final matches = _taxRecords.where((r) => r.id == recordId);
+    if (matches.isEmpty) return;
+    final old = matches.first;
+
+    final updated = TaxRecord(
+      id: old.id,
+      totalAmount: old.totalAmount,
+      rate: old.rate,
+      vatAmount: old.vatAmount,
+      netAmount: old.netAmount,
+      dateTime: old.dateTime,
+      merchantName: name,
+      taxId: old.taxId,
+      transactionId: old.transactionId,
+      userNote: old.userNote,
+      source: old.source,
+      status: old.status,
+      confidence: old.confidence,
+      clarificationQuestions: old.clarificationQuestions,
+      clarificationOptions: old.clarificationOptions,
+      imagePath: old.imagePath,
+      invoicePath: old.invoicePath,
+    );
+    await _db.updateRecord(updated);
+    await _loadData();
+    notifyListeners();
+  }
+
+  DateTime _parseInvoiceDate(String date) {
+    final clean = date.replaceAll('-', '').replaceAll('/', '');
+    if (clean.length >= 8) {
+      final parsed = DateTime.tryParse(
+          '${clean.substring(0, 4)}-${clean.substring(4, 6)}-${clean.substring(6, 8)}');
+      if (parsed != null) return parsed;
+    }
+    return DateTime.now();
+  }
+
+  /// Web/桌面端：上传的电子发票文本解析并落库。
+  Future<TaxRecord?> addInvoiceFromText(String text) async {
+    final result = InvoicePdfParser().parseText(text);
+    if (result == null) return null;
+
+    final totalAmount = result.amount;
+    final record = TaxRecord(
+      totalAmount: totalAmount,
+      rate: totalAmount == 0 ? 0 : result.tax / totalAmount,
+      vatAmount: result.tax,
+      netAmount: result.amount - result.tax,
+      dateTime: DateTime.now(),
+      merchantName: result.merchantName,
+      source: RecordSource.invoicePdf,
+      status: RecordStatus.confirmed,
+      confidence: 1.0,
+    );
+    await _db.insertRecord(record);
+    await _loadData();
+    notifyListeners();
+    return record;
+  }
+
+  @override
+  void dispose() {
+    _networkStatusSubscription?.cancel();
+    _networkStatusSubscription = null;
+    super.dispose();
   }
 }
 

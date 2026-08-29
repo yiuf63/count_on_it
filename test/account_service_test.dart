@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:count_on_it/src/api/database_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 import 'package:count_on_it/src/api/account_service.dart';
 import 'package:count_on_it/src/api/models.dart';
@@ -7,6 +8,7 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    DatabaseService.useTestDatabase('account_service_test.db');
   });
 
   group('AccountService', () {
@@ -14,6 +16,11 @@ void main() {
 
     setUp(() async {
       service = AccountService();
+      final db = DatabaseService();
+      await db.clearAll();
+      final dbConn = await db.database;
+      await dbConn.delete('transactions');
+      await dbConn.delete('accounts');
     });
 
     test('creates default account if none exist', () async {

@@ -4,6 +4,7 @@ import 'database_service.dart';
 import 'network_checker.dart';
 import 'tax_inference_agent.dart';
 import 'tax_calculation_engine.dart';
+import 'tax_record_mapper.dart';
 
 /// 离线队列处理器
 class OfflineQueueProcessor {
@@ -102,16 +103,8 @@ class OfflineQueueProcessor {
 
   /// 保存结果到历史记录
   Future<void> _saveResult(IndirectTaxResult result) async {
-    if (result.grade == ResultGrade.insufficient) return;
-
-    final record = TaxRecord(
-      totalAmount: result.input.paidAmount,
-      rate: result.vat?.rate ?? 0,
-      vatAmount: result.vat?.amount ?? 0,
-      netAmount: result.input.paidAmount - (result.vat?.amount ?? 0),
-      dateTime: result.input.timestamp,
-      merchantName: result.merchant?.name,
-    );
+    final record = TaxRecordMapper.fromIndirectTaxResult(result: result);
+    if (record == null) return;
 
     await _db.insertRecord(record);
   }

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:count_on_it/src/api/database_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:count_on_it/src/api/indirect_tax_models.dart';
 import 'package:count_on_it/src/api/local_rule_engine.dart';
@@ -13,6 +14,7 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    DatabaseService.useTestDatabase('indirect_tax_test.db');
   });
 
   group('LocalRuleEngine', () {

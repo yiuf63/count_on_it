@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'timeline_inbox_view.dart';
-import 'account_management_view.dart';
-import '../tax_footprint_view.dart';
-import '../app_view_model.dart';
 
+import '../app_view_model.dart';
+import '../tax_footprint_view.dart';
+import 'invoice_home_view.dart';
+import 'salary_xray_view.dart';
+
+/// V1 主导航：看见真税 / 工资透视 / 纳税足迹 / 设置
 class BottomNavScaffold extends StatelessWidget {
   const BottomNavScaffold({super.key});
 
@@ -15,11 +17,11 @@ class BottomNavScaffold extends StatelessWidget {
         return Scaffold(
           body: IndexedStack(
             index: vm.selectedNavIndex,
-            children: [
-              const TimelineInboxView(),
-              const AccountManagementView(),
-              const TaxFootprintView(),
-              const SettingsView(),
+            children: const [
+              InvoiceHomeView(),
+              SalaryXRayView(),
+              TaxFootprintView(),
+              SettingsView(),
             ],
           ),
           bottomNavigationBar: NavigationBar(
@@ -29,19 +31,19 @@ class BottomNavScaffold extends StatelessWidget {
             },
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: '首页',
+                icon: Icon(Icons.qr_code_scanner_outlined),
+                selectedIcon: Icon(Icons.qr_code_scanner),
+                label: '看见真税',
               ),
               NavigationDestination(
-                icon: Icon(Icons.account_balance_wallet_outlined),
-                selectedIcon: Icon(Icons.account_balance_wallet),
-                label: '账户',
+                icon: Icon(Icons.visibility_outlined),
+                selectedIcon: Icon(Icons.visibility),
+                label: '工资透视',
               ),
               NavigationDestination(
                 icon: Icon(Icons.analytics_outlined),
                 selectedIcon: Icon(Icons.analytics),
-                label: '分析',
+                label: '纳税足迹',
               ),
               NavigationDestination(
                 icon: Icon(Icons.settings_outlined),
@@ -82,17 +84,26 @@ class SettingsView extends StatelessWidget {
             leading: const Icon(Icons.file_download),
             title: const Text('导出数据'),
             onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
               final data = await vm.exportData();
               if (data != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(content: Text('数据已导出')),
                 );
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(content: Text('导出失败，请重试')),
                 );
               }
             },
+          ),
+          const ListTile(
+            leading: Icon(Icons.privacy_tip_outlined),
+            title: Text('数据与隐私'),
+            subtitle: Text(
+              '工资数据仅在本设备计算与保存，永不上传。'
+              '发票记录仅存于本机数据库。',
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),
@@ -100,9 +111,9 @@ class SettingsView extends StatelessWidget {
             onTap: () {
               showAboutDialog(
                 context: context,
-                applicationName: '记账有方',
-                applicationVersion: '1.0.0',
-                applicationLegalese: '© 2024 Count On It',
+                applicationName: 'Count On It',
+                applicationVersion: '2.0.0',
+                applicationLegalese: '看见你的税负，看见你的贡献。',
               );
             },
           ),

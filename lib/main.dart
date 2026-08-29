@@ -20,7 +20,7 @@ class CountOnItApp extends StatelessWidget {
     final vm = context.watch<AppViewModel>();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: '记账有方',
+      title: 'Count On It',
       themeMode: vm.isDarkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E3A5F)),

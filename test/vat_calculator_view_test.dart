@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
-import 'package:count_on_it/src/vat_calculator_view.dart';
-import 'package:count_on_it/src/vat_view_model.dart';
+import 'package:count_on_it/src/legacy_vat_flow.dart';
 
 void main() {
   Widget createTestWidget() {
-    return ChangeNotifierProvider(
-      create: (_) => VATViewModel(),
-      child: const MaterialApp(
-        home: VATCalculatorView(),
-      ),
+    return const MaterialApp(
+      home: LegacyVATFlow(),
     );
   }
 

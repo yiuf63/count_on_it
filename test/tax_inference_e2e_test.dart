@@ -1,12 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:count_on_it/src/api/database_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:count_on_it/src/api/indirect_tax_models.dart';
 import 'package:count_on_it/src/api/local_rule_engine.dart';
-import 'package:count_on_it/src/api/tax_calculation_engine.dart';
 
 void main() {
   setUpAll(() {
+    sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    DatabaseService.useTestDatabase('tax_inference_e2e_test.db');
   });
 
   group('Tax Inference End-to-End Tests', () {
@@ -23,14 +26,14 @@ void main() {
 
         final result = await engine.infer(input);
 
-        print('=== ${tc.scenario} ===');
-        print('商户: ${tc.merchantName}');
-        print('金额: ${tc.amount}');
-        print('期望税率: ${tc.expectedRate}');
-        print('实际结果: ${result.vat?.rate ?? "N/A"}');
-        print('置信度: ${result.confidence}');
-        print('假设: ${result.assumptions}');
-        print('');
+        debugPrint('=== ${tc.scenario} ===');
+        debugPrint('商户: ${tc.merchantName}');
+        debugPrint('金额: ${tc.amount}');
+        debugPrint('期望税率: ${tc.expectedRate}');
+        debugPrint('实际结果: ${result.vat?.rate ?? "N/A"}');
+        debugPrint('置信度: ${result.confidence}');
+        debugPrint('假设: ${result.assumptions}');
+        debugPrint('');
 
         if (result.vat != null) {
           final actualRate = result.vat!.rate;
@@ -50,7 +53,7 @@ void main() {
             reason: '税额不匹配: 期望 $expectedTax, 实际 $actualTax',
           );
         } else {
-          print('警告: 未能推断出税率');
+          debugPrint('警告: 未能推断出税率');
         }
       });
     }
