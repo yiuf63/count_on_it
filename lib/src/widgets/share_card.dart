@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:universal_io/io.dart';
 
 import '../api/salary_tax_calculator.dart';
 
@@ -103,10 +107,10 @@ class ShareCard extends StatelessWidget {
   }
 }
 
-/// 分享卡片启动器：截图 + 分享/保存。
+/// 分享卡片启动器：截图生成卡片图片并直接分享。
 ///
-/// 移动端：截图后复制到剪贴板并提示保存（避免引入额外原生分享依赖）。
-/// Web：提示用户截图（浏览器沙箱限制）。
+/// 移动端：写入临时文件后经系统分享面板发出（微信/相册等）。
+/// Web：经 Web Share API 分享（不支持时降级为复制文案）。
 class ShareCardLauncher extends StatelessWidget {
   final Widget child;
   final SalaryTaxBreakdown breakdown;
@@ -127,6 +131,30 @@ class ShareCardLauncher extends StatelessWidget {
     } catch (e) {
       debugPrint('卡片截图失败: $e');
       return null;
+    }
+  }
+
+  /// 分享卡片图片；失败时降级为复制文案
+  Future<void> _share(ScaffoldMessengerState messenger, Uint8List bytes) async {
+    try {
+      if (kIsWeb) {
+        final xfile = XFile.fromData(
+          bytes,
+          mimeType: 'image/png',
+          name: 'count-on-it.png',
+        );
+        await Share.shareXFiles([xfile], text: _shareText());
+      } else {
+        final dir = await getTemporaryDirectory();
+        final path = p.join(dir.path,
+            'count-on-it-${DateTime.now().millisecondsSinceEpoch}.png');
+        await File(path).writeAsBytes(bytes);
+        await Share.shareXFiles([XFile(path)], text: _shareText());
+      }
+    } catch (e) {
+      debugPrint('图片分享失败，降级为复制文案: $e');
+      await Clipboard.setData(ClipboardData(text: _shareText()));
+      messenger.showSnackBar(const SnackBar(content: Text('卡片文案已复制，可截图分享')));
     }
   }
 
@@ -151,12 +179,7 @@ class ShareCardLauncher extends StatelessWidget {
               );
               return;
             }
-            await Clipboard.setData(ClipboardData(text: _shareText()));
-            messenger.showSnackBar(
-              SnackBar(
-                content: Text(kIsWeb ? '请长按/右键保存卡片图片后分享' : '卡片文字已复制，可截图分享'),
-              ),
-            );
+            await _share(messenger, bytes);
           },
           icon: const Icon(Icons.share),
           label: const Text('分享我的纳税足迹'),

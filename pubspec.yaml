@@ -30,6 +30,7 @@ dependencies:
   path_provider: ^2.1.5
   provider: ^6.1.2
   shared_preferences: ^2.3.2
+  share_plus: ^10.1.2
   speech_to_text: ^6.6.0
   sqflite: ^2.4.2
   universal_io: ^2.2.2
