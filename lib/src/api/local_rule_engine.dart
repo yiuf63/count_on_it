@@ -14,7 +14,7 @@ class LocalRuleEngine {
     TaxKnowledgeBase? knowledgeBase,
     DatabaseService? db,
     TaxCalculationEngine? calcEngine,
-  })  : _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase(),
+  })  : _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase.current,
         _db = db ?? DatabaseService(),
         _calcEngine =
             calcEngine ?? TaxCalculationEngine(knowledgeBase: knowledgeBase);

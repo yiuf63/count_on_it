@@ -81,7 +81,7 @@ class TransactionCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 8, left: 28),
                   child: Text(
-                    '税额 ¥${taxRecord!.vatAmount.toStringAsFixed(2)} (${(taxRecord!.rate * 100).toInt()}%)',
+                    '税额 ¥${taxRecord!.indirectTaxTotal.toStringAsFixed(2)} (${(taxRecord!.rate * 100).toInt()}%)',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.outline,
                       fontSize: 12,

@@ -21,6 +21,11 @@ import 'api/invoice_llm_parser.dart';
 import 'api/image_ocr_service.dart';
 import 'api/merchant_rate_library.dart';
 import 'api/salary_tax_calculator.dart';
+import 'api/direct_tax.dart';
+import 'api/tax_ledger.dart';
+import 'api/tax_rate_table.dart';
+import 'api/tax_rate_table_record.dart';
+import 'api/social_insurance_model.dart';
 
 enum TimelineItemType {
   dateHeader,
@@ -113,10 +118,11 @@ class AppViewModel with ChangeNotifier {
   Future<String?> exportData() async {
     try {
       final data = StringBuffer();
-      data.writeln('时间,金额,商户,税额,税率');
+      data.writeln('时间,金额,商户,增值税,消费税,附加税,税额合计,税率');
       for (final r in _taxRecords) {
-        data.writeln(
-            '${r.dateTime},${r.totalAmount},${r.merchantName},${r.vatAmount},${r.rate}');
+        data.writeln('${r.dateTime},${r.totalAmount},${r.merchantName},'
+            '${r.vatAmount},${r.consumptionTaxAmount},${r.surchargeAmount},'
+            '${r.indirectTaxTotal},${r.rate}');
       }
       return data.toString();
     } catch (e) {
@@ -124,8 +130,31 @@ class AppViewModel with ChangeNotifier {
     }
   }
 
+  /// 票面真值税额合计（分）。统一走台账，不再在这里各自 fold。
+  int get invoiceFaceTaxCents => TaxLedger.summarize(
+        TaxLedger.fromRecords(_taxRecords),
+      ).invoiceFaceCents;
+
+  /// 指定年份的票面真值税额合计（分）。
+  int invoiceFaceTaxCentsForYear(int year) => TaxLedger.summarize(
+        TaxLedger.fromRecords(_taxRecords, year: year),
+      ).invoiceFaceCents;
+
+  /// 本月票面真值税额合计（分）。
+  int get invoiceFaceTaxCentsThisMonth {
+    final now = DateTime.now();
+    final entries = TaxLedger.fromRecords(_taxRecords)
+        .where((e) =>
+            e.occurredAt != null &&
+            e.occurredAt!.year == now.year &&
+            e.occurredAt!.month == now.month)
+        .toList();
+    return TaxLedger.summarize(entries).invoiceFaceCents;
+  }
+
+  /// 综合税率 = 台账里的间接税 / 消费总额。
   double get comprehensiveTaxRate {
-    final totalTax = _taxRecords.fold<double>(0, (s, r) => s + r.vatAmount);
+    final totalTax = invoiceFaceTaxCents / 100;
     final total = _taxRecords.fold<double>(0, (s, r) => s + r.totalAmount);
     if (total == 0) return 0;
     return totalTax / total;
@@ -141,19 +170,60 @@ class AppViewModel with ChangeNotifier {
         .fold<double>(0, (s, t) => s + t.amount);
   }
 
-  double get monthlyTax {
-    final now = DateTime.now();
-    return _taxRecords
-        .where(
-            (r) => r.dateTime.year == now.year && r.dateTime.month == now.month)
-        .fold<double>(0, (s, r) => s + r.vatAmount);
-  }
+  double get monthlyTax => invoiceFaceTaxCentsThisMonth / 100;
 
   AppViewModel() {
     _init();
   }
 
+  /// 税率表加载状态（供设置页展示口径与加载错误）。
+  String get taxRateVersion => TaxRateTable.instance.version;
+  String get taxRateCaliber => TaxRateTable.instance.caliberSummary;
+  String? get taxRateLoadError => TaxRateTable.instance.loadError;
+
+  /// 当前税率表来源（数据库 / 资产种子 / 内置常量）。
+  String get taxRateSource => TaxRateTable.instance.sourceLabel;
+
+  /// 本地已安装的税率表版本（供设置页展示与回滚）。
+  List<TaxRateTableRecord> _taxRateVersions = const [];
+  List<TaxRateTableRecord> get taxRateVersions => _taxRateVersions;
+
+  Future<void> loadTaxRateVersions() async {
+    _taxRateVersions = await TaxRateTable.instance.installedVersions();
+    notifyListeners();
+  }
+
+  /// 切换税率表版本（回滚到旧版或切到新版）。
+  ///
+  /// 切换后所有后续税额计算立即使用新版本；已落库的历史记录不受影响
+  /// （它们记的是当时的税额，不会被追溯重算）。
+  Future<bool> activateTaxRateVersion(String version) async {
+    final ok = await TaxRateTable.instance.activateVersion(version);
+    if (ok) await loadTaxRateVersions();
+    notifyListeners();
+    return ok;
+  }
+
+  /// 用一份税率表 JSON 做热更新（先校验后入库，失败保留原版本）。
+  Future<bool> installTaxRateTable(
+    String rawJson, {
+    String? sourceUrl,
+    String? legalBasis,
+  }) async {
+    final ok = await TaxRateTable.instance.installFromJsonString(
+      rawJson,
+      sourceUrl: sourceUrl,
+      legalBasis: legalBasis,
+    );
+    if (ok) await loadTaxRateVersions();
+    notifyListeners();
+    return ok;
+  }
+
   Future<void> _init() async {
+    // 先加载版本化税率表：后续所有税额计算都要用它
+    await TaxRateTable.instance.ensureLoaded();
+    await loadTaxRateVersions();
     await _policyService.init();
 
     final config = LLMConfig.fromEnv();
@@ -172,6 +242,8 @@ class AppViewModel with ChangeNotifier {
 
     await _loadData();
     await loadSalaryProfile();
+    await loadInsuranceIdentity();
+    await loadDirectTaxEntries();
     _networkStatusSubscription = _network.onStatusChange.listen((online) {
       _isOffline = !online;
       notifyListeners();
@@ -435,6 +507,7 @@ class AppViewModel with ChangeNotifier {
             totalAmount: result.amount,
             rate: result.rate!,
             vatAmount: result.tax,
+            // 发票票面只给出增值税，消费税/附加税未在票面体现，保持 0
             netAmount: result.amount - result.tax,
             dateTime: DateTime.now(),
             merchantName: result.merchantName,
@@ -464,9 +537,14 @@ class AppViewModel with ChangeNotifier {
 
   /// 保存工资画像并重算税负光谱。纯本地计算与存储。
   Future<void> saveSalaryInput(SalaryTaxInput input) async {
+    // 切回单位职工身份：清掉另两套社保模型，避免两套同时计入台账
+    _identity = InsuranceIdentity.employee;
+    _flexibleBreakdown = null;
+    _residentBreakdown = null;
     _salaryBreakdown = const SalaryTaxCalculator().calculate(input);
     try {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('identity', _identity.name);
       await prefs.setDouble('salary_monthly_gross', input.monthlyGross);
       await prefs.setString('salary_city', input.city.name);
       await prefs.setDouble('salary_housing_fund_rate', input.housingFundRate);
@@ -557,6 +635,220 @@ class AppViewModel with ChangeNotifier {
   List<MerchantRateProfile> get merchantRateProfiles =>
       MerchantRateLibrary.aggregate(_taxRecords);
 
+  // ---- V3：直接税申报（用户自己知道的税）----
+
+  List<DirectTaxEntry> _directTaxEntries = [];
+
+  /// 用户申报的直接税条目（房产税、车购税、契税等）。
+  List<DirectTaxEntry> get directTaxEntries =>
+      List.unmodifiable(_directTaxEntries);
+
+  /// 直接税汇总（默认当年）。
+  DirectTaxSummary directTaxSummaryFor({int? year}) =>
+      DirectTaxLedger.summarize(_directTaxEntries, year: year);
+
+  /// 新增一条直接税申报并落本地存储。
+  ///
+  /// 存储介质与工资画像一致：SharedPreferences，纯本地，不上传。
+  Future<void> addDirectTaxEntry(DirectTaxEntry entry) async {
+    _directTaxEntries = [..._directTaxEntries, entry];
+    await _persistDirectTaxEntries();
+    notifyListeners();
+  }
+
+  /// 删除一条直接税申报。
+  Future<void> removeDirectTaxEntry(int index) async {
+    if (index < 0 || index >= _directTaxEntries.length) return;
+    final next = [..._directTaxEntries]..removeAt(index);
+    _directTaxEntries = next;
+    await _persistDirectTaxEntries();
+    notifyListeners();
+  }
+
+  Future<void> _persistDirectTaxEntries() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'direct_tax_entries',
+        DirectTaxLedgerStorage.encode(_directTaxEntries),
+      );
+    } catch (e) {
+      debugPrint('直接税申报保存失败（不影响本次会话）: $e');
+    }
+  }
+
+  Future<void> loadDirectTaxEntries() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('direct_tax_entries');
+      if (raw == null || raw.isEmpty) return;
+      _directTaxEntries = DirectTaxLedgerStorage.decode(raw);
+    } catch (e) {
+      debugPrint('直接税申报读取失败: $e');
+    }
+  }
+
+  // ---- V3：非单位职工身份（灵活就业 / 城乡居民）----
+
+  FlexibleEmploymentBreakdown? _flexibleBreakdown;
+  ResidentBreakdown? _residentBreakdown;
+
+  /// 当前参保身份。
+  ///
+  /// 三选一：单位职工走 [salaryBreakdown]，灵活就业走 [flexibleBreakdown]，
+  /// 城乡居民走 [residentBreakdown]。切换身份时清掉另两类，
+  /// 否则会把两套社保同时计入台账（重复计算）。
+  InsuranceIdentity _identity = InsuranceIdentity.employee;
+  InsuranceIdentity get insuranceIdentity => _identity;
+
+  FlexibleEmploymentBreakdown? get flexibleBreakdown => _flexibleBreakdown;
+  ResidentBreakdown? get residentBreakdown => _residentBreakdown;
+
+  /// 保存灵活就业画像（纯本地，与工资画像同一套存储）。
+  Future<void> saveFlexibleEmploymentInput({
+    required double monthlyIncome,
+    required String cityKey,
+    required double baseTier,
+    double? medicalRate,
+  }) async {
+    final city = CityProfile.byKey(cityKey);
+    _identity = InsuranceIdentity.flexibleEmployment;
+    _salaryBreakdown = null;
+    _residentBreakdown = null;
+    _flexibleBreakdown = NonEmployeeCalculator.flexibleEmployment(
+      monthlyIncome: monthlyIncome,
+      cityAverageMonthlySalary: city.averageMonthlySalary,
+      baseTier: baseTier,
+      medicalRate: medicalRate,
+    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('identity', _identity.name);
+      await prefs.setDouble('flex_income', monthlyIncome);
+      await prefs.setString('flex_city', cityKey);
+      await prefs.setDouble('flex_tier', baseTier);
+      if (medicalRate != null) {
+        await prefs.setDouble('flex_medical_rate', medicalRate);
+      } else {
+        await prefs.remove('flex_medical_rate');
+      }
+    } catch (e) {
+      debugPrint('灵活就业画像保存失败（不影响计算）: $e');
+    }
+    notifyListeners();
+  }
+
+  /// 保存城乡居民画像。
+  Future<void> saveResidentInput({
+    double pensionAnnual = 0,
+    String? pensionTierNote,
+  }) async {
+    _identity = InsuranceIdentity.resident;
+    _salaryBreakdown = null;
+    _flexibleBreakdown = null;
+    _residentBreakdown = NonEmployeeCalculator.resident(
+      pensionAnnual: pensionAnnual,
+      pensionTierNote: pensionTierNote,
+    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('identity', _identity.name);
+      await prefs.setDouble('resident_pension', pensionAnnual);
+      if (pensionTierNote != null) {
+        await prefs.setString('resident_tier_note', pensionTierNote);
+      }
+    } catch (e) {
+      debugPrint('居民画像保存失败（不影响计算）: $e');
+    }
+    notifyListeners();
+  }
+
+  /// 恢复身份画像（在工资画像加载之后调用）。
+  Future<void> loadInsuranceIdentity() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('identity');
+      if (raw == null) return;
+      final identity = InsuranceIdentity.values.firstWhere(
+        (i) => i.name == raw,
+        orElse: () => InsuranceIdentity.employee,
+      );
+      switch (identity) {
+        case InsuranceIdentity.employee:
+          return;
+        case InsuranceIdentity.flexibleEmployment:
+          final income = prefs.getDouble('flex_income');
+          final cityKey = prefs.getString('flex_city');
+          if (income == null || cityKey == null) return;
+          _identity = identity;
+          _salaryBreakdown = null;
+          _flexibleBreakdown = NonEmployeeCalculator.flexibleEmployment(
+            monthlyIncome: income,
+            cityAverageMonthlySalary:
+                CityProfile.byKey(cityKey).averageMonthlySalary,
+            baseTier: prefs.getDouble('flex_tier') ?? 1.0,
+            medicalRate: prefs.getDouble('flex_medical_rate'),
+          );
+        case InsuranceIdentity.resident:
+          _identity = identity;
+          _salaryBreakdown = null;
+          _residentBreakdown = NonEmployeeCalculator.resident(
+            pensionAnnual: prefs.getDouble('resident_pension') ?? 0,
+            pensionTierNote: prefs.getString('resident_tier_note'),
+          );
+      }
+    } catch (e) {
+      debugPrint('参保身份读取失败: $e');
+    }
+  }
+
+  // ---- V3：统一台账（纳税足迹的唯一取数入口）----
+
+  /// 汇总当前所有数据源的税务台账。
+  ///
+  /// 三个来源分别标注证据等级：
+  /// - 发票记录 → [TaxEvidence.invoiceFace]（票面真值）
+  /// - 工资画像 + 直接税申报 → [TaxEvidence.userDeclared]
+  /// - 账单估算 → [TaxEvidence.estimated]（只在内存里，不写库）
+  ///
+  /// [year] 不为空时按自然年过滤。
+  TaxLedgerSummary buildTaxLedger({int? year}) {
+    final entries = <TaxLedgerEntry>[
+      ...TaxLedger.fromRecords(_taxRecords, year: year),
+      ..._directTaxEntries.isEmpty
+          ? const <TaxLedgerEntry>[]
+          : TaxLedger.fromDirectTax(_directTaxEntries, year: year),
+      ..._salaryBreakdown == null
+          ? const <TaxLedgerEntry>[]
+          : TaxLedger.fromSalary(_salaryBreakdown!, year: year),
+      // 非单位职工身份：灵活就业 / 城乡居民（与工资侧互斥，由用户选择）
+      ..._flexibleBreakdown == null
+          ? const <TaxLedgerEntry>[]
+          : TaxLedger.fromFlexibleEmployment(_flexibleBreakdown!, year: year),
+      ..._residentBreakdown == null
+          ? const <TaxLedgerEntry>[]
+          : TaxLedger.fromResident(_residentBreakdown!, year: year),
+    ];
+
+    final bill = _billSummary;
+    if (bill != null) {
+      // 账单估算取区间中点作为单条估算条目，并明确标注"估算"。
+      // 不把 low 和 high 都塞进台账（那会让总额重复计一次）。
+      final midCents = TaxLedger.yuanToCents(
+          (bill.estimatedTaxLow + bill.estimatedTaxHigh) / 2);
+      entries.addAll(TaxLedger.fromEstimate(
+        kind: TaxKind.vat,
+        amountCents: midCents,
+        label: '账单估算（区间中点）',
+        source: '¥${bill.estimatedTaxLow.toStringAsFixed(0)} ~ '
+            '¥${bill.estimatedTaxHigh.toStringAsFixed(0)}，覆盖率 '
+            '${(bill.coverage * 100).toStringAsFixed(0)}%',
+      ));
+    }
+
+    return TaxLedger.summarize(entries, year: year);
+  }
+
   /// 为已落库的发票记录标注商户名/品类。
   /// 二维码不含商户信息，由用户补录（V2 众包税率库的结构化数据源）。
   Future<void> annotateInvoiceMerchant(
@@ -573,6 +865,8 @@ class AppViewModel with ChangeNotifier {
       totalAmount: old.totalAmount,
       rate: old.rate,
       vatAmount: old.vatAmount,
+      consumptionTaxAmount: old.consumptionTaxAmount,
+      surchargeAmount: old.surchargeAmount,
       netAmount: old.netAmount,
       dateTime: old.dateTime,
       merchantName: name,
@@ -611,6 +905,7 @@ class AppViewModel with ChangeNotifier {
     final record = TaxRecord(
       totalAmount: totalAmount,
       rate: totalAmount == 0 ? 0 : result.tax / totalAmount,
+      // 电子发票文本只带增值税；消费税/附加税不入估
       vatAmount: result.tax,
       netAmount: result.amount - result.tax,
       dateTime: DateTime.now(),

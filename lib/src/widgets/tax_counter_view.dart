@@ -46,8 +46,8 @@ class _TaxCounterViewState extends State<TaxCounterView> {
     final soFar = OfficialTaxDataSource.derivedSoFar(fractionOfYear: _fraction);
     final perSecond = OfficialTaxDataSource.annualIndirectTaxTotal / 31536000;
 
-    final contributedTax =
-        vm.taxRecords.fold<double>(0, (s, r) => s + r.vatAmount);
+    // 走台账：三种证据等级里只取票面真值，估算不计入贡献层
+    final contributedTax = vm.invoiceFaceTaxCents / 100;
     final invoiceCount = vm.taxRecords.length;
 
     return Scaffold(
@@ -87,7 +87,7 @@ class _TaxCounterViewState extends State<TaxCounterView> {
           ),
           const SizedBox(height: 4),
           const Text(
-            '国内增值税',
+            '国内增值税 + 国内消费税',
             style: TextStyle(
               color: Colors.white,
               fontSize: 18,
@@ -182,11 +182,15 @@ class _TaxCounterViewState extends State<TaxCounterView> {
           ),
           const SizedBox(height: 8),
           Text(
-            '主数字按财政部公布的 ${OfficialTaxDataSource.dataYear} 年'
-            '国内增值税收入（66,672 亿元）随时间比例推导，'
-            '为公开的官方统计口径，不是估算。'
-            '消费税等税种待官方口径核实后补入。\n\n'
-            '贡献层仅统计本机发票的票面税额；全国性用户聚合将在后续版本上线。',
+            '主数字按 ${OfficialTaxDataSource.sourceName} 公布的 '
+            '${OfficialTaxDataSource.dataYear} 年数据'
+            '（国内增值税 66,672 亿元 + 国内消费税 16,532 亿元 = 83,204 亿元）'
+            '随时间比例推导，为公开的官方统计口径加线性时间推导，不是估算。\n\n'
+            '${OfficialTaxDataSource.caliberNote}\n\n'
+            '来源：${OfficialTaxDataSource.sourceName}'
+            '（${OfficialTaxDataSource.sourceUrl}）\n\n'
+            '贡献层统计本机记录的间接税合计（增值税 + 消费税 + 附加税）；'
+            '全国性用户聚合将在后续版本上线。',
             style: TextStyle(
               fontSize: 12,
               height: 1.6,

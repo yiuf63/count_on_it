@@ -3,7 +3,10 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'api/database_service.dart';
+import 'api/social_insurance_model.dart';
+import 'api/tax_ledger.dart';
 import 'app_view_model.dart';
+import 'widgets/direct_tax_view.dart';
 import 'widgets/share_card.dart';
 import 'widgets/tax_counter_view.dart';
 
@@ -32,11 +35,29 @@ class TaxFootprintView extends StatelessWidget {
             child: ListTile(
               leading: const Icon(Icons.public_outlined),
               title: const Text('全国税收计数器'),
-              subtitle: const Text('看看全国今天已收了多少增值税'),
+              subtitle: const Text('看看全国今天已收了多少间接税'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const TaxCounterView()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_balance_outlined),
+              title: const Text('直接税申报'),
+              subtitle: Text(
+                vm.directTaxEntries.isEmpty
+                    ? '房产税、车辆购置税、契税等，自己知道的都可以记'
+                    : '已申报 ${vm.directTaxEntries.length} 笔 · '
+                        '¥${vm.directTaxSummaryFor().totalYuanText}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const DirectTaxView()),
               ),
             ),
           ),
@@ -48,6 +69,14 @@ class TaxFootprintView extends StatelessWidget {
               breakdown: breakdown,
               child: ShareCard(breakdown: breakdown),
             ),
+            const SizedBox(height: 24),
+          ],
+          if (vm.flexibleBreakdown != null) ...[
+            _buildFlexibleSection(context, vm.flexibleBreakdown!),
+            const SizedBox(height: 24),
+          ],
+          if (vm.residentBreakdown != null) ...[
+            _buildResidentSection(context, vm.residentBreakdown!),
             const SizedBox(height: 24),
           ],
           _buildInvoiceSection(context, records, vm.deleteTaxRecord),
@@ -115,9 +144,13 @@ class TaxFootprintView extends StatelessWidget {
   }
 
   Widget _buildHeadline(BuildContext context, AppViewModel vm) {
-    final invoiceTax = vm.taxRecords.fold<double>(0, (s, r) => s + r.vatAmount);
-    final salaryBurden = vm.salaryBreakdown?.annualTotalBurden ?? 0;
-    final hasSalary = vm.salaryBreakdown != null;
+    // 统一走台账，不再各自 fold。三种证据等级分开展示，不混成一个总额。
+    final ledger = vm.buildTaxLedger();
+    final faceCents = ledger.invoiceFaceCents;
+    final declaredCents = ledger.userDeclaredCents;
+    final estimatedCents = ledger.estimatedCents;
+    final hasAny = faceCents + declaredCents > 0;
+    final estimatedText = TaxLedgerSummary.yuanText(estimatedCents);
 
     return Container(
       width: double.infinity,
@@ -149,7 +182,9 @@ class TaxFootprintView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '¥${(invoiceTax + salaryBurden).toStringAsFixed(0)}',
+            hasAny
+                ? '¥${TaxLedgerSummary.yuanText(faceCents + declaredCents)}'
+                : '¥0.00',
             style: Theme.of(context).textTheme.displaySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onPrimary,
                   fontWeight: FontWeight.bold,
@@ -157,11 +192,10 @@ class TaxFootprintView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            hasSalary
-                ? '发票真值 ¥${invoiceTax.toStringAsFixed(0)} + 工资侧年度负担 ¥${salaryBurden.toStringAsFixed(0)}'
-                : invoiceTax > 0
-                    ? '来自 ${vm.taxRecords.length} 张发票的票面真值'
-                    : '去"看见真税"扫一张发票，或在"工资透视"填写工资',
+            hasAny
+                ? '票面真值 ${TaxLedgerSummary.yuanText(faceCents)}'
+                    ' + 你的申报 ${TaxLedgerSummary.yuanText(declaredCents)}'
+                : '去"看见真税"扫一张发票，或在"工资透视"填写工资',
             style: TextStyle(
               color: Theme.of(context)
                   .colorScheme
@@ -171,6 +205,20 @@ class TaxFootprintView extends StatelessWidget {
               height: 1.4,
             ),
           ),
+          if (estimatedCents > 0) ...[
+            const SizedBox(height: 6),
+            Text(
+              '另有估算 ¥$estimatedText（模型推算，未计入上方）',
+              style: TextStyle(
+                color: Theme.of(context)
+                    .colorScheme
+                    .onPrimary
+                    .withValues(alpha: 0.7),
+                fontSize: 11,
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -191,6 +239,51 @@ class TaxFootprintView extends StatelessWidget {
         ),
         trailing: Text(
           '¥${r.annualTotalBurden.toStringAsFixed(0)}',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+      ),
+    );
+  }
+
+  /// 灵活就业侧：没有隐藏层，统筹与个人账户分开列。
+  Widget _buildFlexibleSection(
+      BuildContext context, FlexibleEmploymentBreakdown r) {
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        leading: const Icon(Icons.person_outline),
+        title: const Text('灵活就业 · 年度社保缴费'),
+        subtitle: Text(
+          '养老 ¥${r.annualPension.toStringAsFixed(0)}'
+          '（个人账户 ¥${r.annualPersonalAccount.toStringAsFixed(0)}'
+          ' + 统筹 ¥${r.annualPooled.toStringAsFixed(0)}）'
+          '${r.annualMedical > 0 ? ' + 医保 ¥${r.annualMedical.toStringAsFixed(0)}' : ''}\n'
+          '无单位配缴，隐藏层为 0',
+          style: const TextStyle(fontSize: 12),
+        ),
+        trailing: Text(
+          '¥${r.annualTotal.toStringAsFixed(0)}',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
+      ),
+    );
+  }
+
+  /// 居民侧：只计个人缴费，财政补助单独说明。
+  Widget _buildResidentSection(BuildContext context, ResidentBreakdown r) {
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        leading: const Icon(Icons.home_outlined),
+        title: const Text('城乡居民 · 年度缴费'),
+        subtitle: Text(
+          '养老 ¥${r.annualPensionContribution.toStringAsFixed(0)}'
+          ' + 医保 ¥${r.annualMedicalContribution.toStringAsFixed(0)}；'
+          '另获财政补助 ¥${r.annualGovernmentSubsidy.toStringAsFixed(0)}（不计入你的负担）',
+          style: const TextStyle(fontSize: 12),
+        ),
+        trailing: Text(
+          '¥${r.annualIndividualTotal.toStringAsFixed(0)}',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
       ),
@@ -229,11 +322,15 @@ class TaxFootprintView extends StatelessWidget {
       );
     }
 
-    final total = records.fold<double>(0, (s, r) => s + r.vatAmount);
+    // 统一走台账取值，避免页面各自求和导致口径不一致
+    final total =
+        TaxLedger.summarize(TaxLedger.fromRecords(records)).invoiceFaceCents /
+            100;
     final year = DateTime.now().year;
-    final yearTotal = records
-        .where((r) => r.dateTime.year == year)
-        .fold<double>(0, (s, r) => s + r.vatAmount);
+    final yearTotal =
+        TaxLedger.summarize(TaxLedger.fromRecords(records, year: year))
+                .invoiceFaceCents /
+            100;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,7 +381,7 @@ class TaxFootprintView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '¥${record.vatAmount.toStringAsFixed(2)}',
+                      '¥${record.indirectTaxTotal.toStringAsFixed(2)}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,

@@ -7,7 +7,11 @@ import 'database_service.dart';
 /// - 观测张数达到 [measuredThreshold] 的商户标记为"实测"，
 ///   可作为账单估算引擎的优先税率来源
 class MerchantRateLibrary {
-  /// 判定"实测"的最低发票张数（Q10 共识：N=10）
+  /// 判定"实测"的最低发票张数（Q10 共识：N=10）。
+  ///
+  /// 这是**对外宣称"实测"**的门槛，不是"可以使用"的门槛。
+  /// 小票/账单估算只需要 1 张发票就有真实证据：
+  /// 使用 [evidenceCount] > 0 判断是否可用，用 [isMeasured] 判断是否够格标"实测"。
   static const int measuredThreshold = 10;
 
   /// 从发票记录聚合商户税率档案
@@ -24,7 +28,9 @@ class MerchantRateLibrary {
     for (final entry in byMerchant.entries) {
       final list = entry.value;
       final totalAmount = list.fold<double>(0, (s, r) => s + r.totalAmount);
-      final totalTax = list.fold<double>(0, (s, r) => s + r.vatAmount);
+      // 用间接税合计（增值税 + 消费税 + 附加税）而非仅增值税，
+      // 否则烟酒油类商户的有效税率会被系统性低估。
+      final totalTax = list.fold<double>(0, (s, r) => s + r.indirectTaxTotal);
 
       profiles.add(MerchantRateProfile(
         merchantName: entry.key,
@@ -49,7 +55,15 @@ class MerchantRateProfile {
   final double totalAmount;
   final double totalTax;
   final double effectiveRate;
+
+  /// 是否为"实测"（样本量达到 [MerchantRateLibrary.measuredThreshold]）
   final bool isMeasured;
+
+  /// 证据强度：本机观测到的发票张数。
+  ///
+  /// 与 [isMeasured] 分开的原因：1 张发票已经是硬证据（票面真值），
+  /// 足以用于估算；10 张只是"统计上足够稳"的宣称门槛。
+  int get evidenceCount => invoiceCount;
 
   const MerchantRateProfile({
     required this.merchantName,

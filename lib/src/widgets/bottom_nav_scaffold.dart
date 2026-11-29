@@ -5,6 +5,7 @@ import '../app_view_model.dart';
 import '../tax_footprint_view.dart';
 import 'invoice_home_view.dart';
 import 'salary_xray_view.dart';
+import 'tax_rate_table_manage_view.dart';
 
 /// V1 主导航：看见真税 / 工资透视 / 纳税足迹 / 设置
 class BottomNavScaffold extends StatelessWidget {
@@ -95,6 +96,55 @@ class SettingsView extends StatelessWidget {
                   const SnackBar(content: Text('导出失败，请重试')),
                 );
               }
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.rule_outlined),
+            title: const Text('税率口径'),
+            subtitle: Text(
+              vm.taxRateCaliber,
+              style: const TextStyle(fontSize: 12),
+            ),
+            trailing: vm.taxRateLoadError == null
+                ? const Icon(Icons.check_circle_outline, size: 18)
+                : const Icon(Icons.warning_amber_outlined, size: 18),
+            onTap: () {
+              showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('税率口径'),
+                  content: Text(
+                    '${vm.taxRateCaliber}\n\n'
+                    '增值税税率与征收率随政策调整：'
+                    '2018-05-01 由 17%/11% 调整为 16%/10%；'
+                    '2019-04-01 调整为 13%/9%；'
+                    '2026-01-01《增值税法》施行，三档 13%/9%/6%，'
+                    '征收率 3%。\n\n'
+                    '本版本税率以版本号发布，界面上的税额都可追溯到'
+                    '对应版本与法规依据。'
+                    '${vm.taxRateLoadError == null ? '' : '\n\n'
+                        '注意：版本化税率表加载失败，当前使用内置兜底表。'}',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const TaxRateTableManageView(),
+                          ),
+                        );
+                      },
+                      child: const Text('管理版本'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('知道了'),
+                    ),
+                  ],
+                ),
+              );
             },
           ),
           const ListTile(

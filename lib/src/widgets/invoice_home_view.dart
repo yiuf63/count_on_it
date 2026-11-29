@@ -8,6 +8,7 @@ import '../api/merchant_rate_library.dart';
 import '../app_view_model.dart';
 import 'bill_import_view.dart';
 import 'invoice_scanner_view.dart';
+import 'receipt_estimate_view.dart';
 
 /// 发票页：看见真税的唯一入口。
 ///
@@ -42,6 +43,18 @@ class InvoiceHomeView extends StatelessWidget {
             onPressed: () => _openTextEntry(context),
             icon: const Icon(Icons.paste_outlined),
             label: const Text('粘贴电子发票内容'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReceiptEstimateView()),
+            ),
+            icon: const Icon(Icons.receipt_outlined),
+            label: const Text('小票估算（粘贴小票内容）'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
@@ -284,7 +297,7 @@ class _InvoiceResultDialogState extends State<_InvoiceResultDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '¥${record.vatAmount.toStringAsFixed(2)}',
+            '¥${record.indirectTaxTotal.toStringAsFixed(2)}',
             style: TextStyle(
               fontSize: 36,
               fontWeight: FontWeight.bold,
@@ -410,7 +423,7 @@ class _InvoiceTextEntryState extends State<_InvoiceTextEntry> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-              '已记录：税额 ¥${record.vatAmount.toStringAsFixed(2)}（价税合计 ¥${record.totalAmount.toStringAsFixed(2)}）'),
+              '已记录：税额 ¥${record.indirectTaxTotal.toStringAsFixed(2)}（价税合计 ¥${record.totalAmount.toStringAsFixed(2)}）'),
         ),
       );
     } else {

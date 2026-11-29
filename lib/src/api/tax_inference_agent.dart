@@ -26,7 +26,7 @@ class TaxInferenceAgent {
           baseUrl: baseUrl,
           model: model,
         ),
-        _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase(),
+        _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase.current,
         _costController = costController,
         _httpClient = Dio(BaseOptions(
           baseUrl: baseUrl,

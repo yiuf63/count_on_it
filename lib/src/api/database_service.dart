@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart' hide Transaction;
 import 'indirect_tax_models.dart';
+import 'tax_rate_table_record.dart';
 import 'models.dart' as models;
 
 class TaxRecord {
@@ -10,6 +11,25 @@ class TaxRecord {
   final double totalAmount;
   final double rate;
   final double vatAmount;
+
+  /// 价内消费税（白酒、烟草、成品油等）。默认 0，表示该笔记录未涉及消费税。
+  ///
+  /// 历史上（schema v4 及以前）该值被 [TaxRecordMapper] 计算后丢弃，
+  /// 导致烟酒油类记录的统计口径偏小；v5 起完整落库。
+  final double consumptionTaxAmount;
+
+  /// 附加税合计（城建税 + 教育费附加 + 地方教育附加）。
+  ///
+  /// 税基为增值税 + 消费税，见 `TaxCalculationEngine.calculateSurcharges`。
+  final double surchargeAmount;
+
+  /// 该笔记录实际计入统计的间接税总额 = 增值税 + 消费税 + 附加税。
+  ///
+  /// 统计口径的唯一入口：所有对外展示的"税"金额都应取此值，
+  /// 不要再用 [vatAmount] 单独求和。
+  double get indirectTaxTotal =>
+      vatAmount + consumptionTaxAmount + surchargeAmount;
+
   final double netAmount;
   final DateTime dateTime;
   final String? merchantName;
@@ -29,6 +49,8 @@ class TaxRecord {
     required this.totalAmount,
     required this.rate,
     required this.vatAmount,
+    this.consumptionTaxAmount = 0,
+    this.surchargeAmount = 0,
     required this.netAmount,
     required this.dateTime,
     this.merchantName,
@@ -50,6 +72,8 @@ class TaxRecord {
       'total_amount': totalAmount,
       'rate': rate,
       'vat_amount': vatAmount,
+      'consumption_tax_amount': consumptionTaxAmount,
+      'surcharge_amount': surchargeAmount,
       'net_amount': netAmount,
       'date_time': dateTime.toIso8601String(),
       'merchant_name': merchantName,
@@ -107,6 +131,10 @@ class TaxRecord {
       totalAmount: map['total_amount'],
       rate: map['rate'],
       vatAmount: map['vat_amount'],
+      // v5 之前的历史记录没有这两列，读回时按 0 处理（与写入时的默认值一致）
+      consumptionTaxAmount:
+          (map['consumption_tax_amount'] as num?)?.toDouble() ?? 0,
+      surchargeAmount: (map['surcharge_amount'] as num?)?.toDouble() ?? 0,
       netAmount: map['net_amount'],
       dateTime: DateTime.parse(map['date_time']),
       merchantName: map['merchant_name'],
@@ -169,7 +197,7 @@ class DatabaseService {
     final path = join(await getDatabasesPath(), databaseName);
     return await openDatabase(
       path,
-      version: 4,
+      version: 6,
       onCreate: (db, version) async {
         await db.execute(
           '''
@@ -178,6 +206,8 @@ class DatabaseService {
             total_amount REAL,
             rate REAL,
             vat_amount REAL,
+            consumption_tax_amount REAL DEFAULT 0,
+            surcharge_amount REAL DEFAULT 0,
             net_amount REAL,
             date_time TEXT,
             merchant_name TEXT,
@@ -199,6 +229,7 @@ class DatabaseService {
         await _createConversationsTable(db);
         await _createAccountsTable(db);
         await _createTransactionsTable(db);
+        await _createTaxRateTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -216,8 +247,37 @@ class DatabaseService {
           await _createTransactionsTable(db);
           await _alterTaxRecordsTable(db);
         }
+        if (oldVersion < 5) {
+          // v5：补齐间接税拆分（消费税 + 附加税）。
+          // 历史记录的两列保持 0，意味着它们仍按"仅增值税"统计——
+          // 这是旧数据的真实口径，不做追溯性补齐（也不应补：原始税额未知）。
+          await _addColumnsIfMissing(db, 'tax_records', {
+            'consumption_tax_amount': 'REAL DEFAULT 0',
+            'surcharge_amount': 'REAL DEFAULT 0',
+          });
+        }
+        if (oldVersion < 6) {
+          // v6：税率表入库，支持热更新与版本回滚。
+          // 旧版用户首次启动时由 TaxRateTable 用资产种子写入。
+          await _createTaxRateTables(db);
+        }
       },
     );
+  }
+
+  /// 幂等地给表补列，已存在则跳过。
+  Future<void> _addColumnsIfMissing(
+    Database db,
+    String table,
+    Map<String, String> columns,
+  ) async {
+    final info = await db.rawQuery('PRAGMA table_info($table)');
+    final existing = info.map((c) => c['name'] as String).toSet();
+    for (final entry in columns.entries) {
+      if (existing.contains(entry.key)) continue;
+      await db
+          .execute('ALTER TABLE $table ADD COLUMN ${entry.key} ${entry.value}');
+    }
   }
 
   Future<void> _createAccountsTable(Database db) async {
@@ -299,6 +359,24 @@ class DatabaseService {
         messages_json TEXT NOT NULL,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// v6：税率表版本库。
+  ///
+  /// 整表 JSON 存在 payload_json 里（读取模式是全量加载，无按字段查询需求），
+  /// version 为主键，is_active 标记当前生效版本。
+  Future<void> _createTaxRateTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tax_rate_tables(
+        version TEXT PRIMARY KEY,
+        effective_from TEXT NOT NULL,
+        legal_basis TEXT,
+        source_url TEXT,
+        payload_json TEXT NOT NULL,
+        installed_at TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 0
       )
     ''');
   }
@@ -443,6 +521,87 @@ class DatabaseService {
   Future<void> clearAll() async {
     final db = await database;
     await db.delete('tax_records');
+  }
+
+  // ========== 税率表版本库 ==========
+
+  /// 写入一版税率表。同版本号覆盖（用于同版本内容修正）。
+  Future<void> upsertTaxRateTable(TaxRateTableRecord record) async {
+    final db = await database;
+    await db.insert(
+      'tax_rate_tables',
+      record.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  /// 原子地把某一版设为激活版本：清掉旧的 active，再置新的。
+  Future<void> setActiveTaxRateTable(String version) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        'tax_rate_tables',
+        {'is_active': 0},
+        where: 'is_active = ?',
+        whereArgs: [1],
+      );
+      await txn.update(
+        'tax_rate_tables',
+        {'is_active': 1},
+        where: 'version = ?',
+        whereArgs: [version],
+      );
+    });
+  }
+
+  /// 当前激活的税率表；没有则为 null。
+  Future<TaxRateTableRecord?> getActiveTaxRateTable() async {
+    final db = await database;
+    final maps = await db.query(
+      'tax_rate_tables',
+      where: 'is_active = ?',
+      whereArgs: [1],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return TaxRateTableRecord.fromMap(maps.first);
+  }
+
+  /// 指定版本；没有则为 null。
+  Future<TaxRateTableRecord?> getTaxRateTable(String version) async {
+    final db = await database;
+    final maps = await db.query(
+      'tax_rate_tables',
+      where: 'version = ?',
+      whereArgs: [version],
+      limit: 1,
+    );
+    if (maps.isEmpty) return null;
+    return TaxRateTableRecord.fromMap(maps.first);
+  }
+
+  /// 所有已安装版本，按生效日期倒序。
+  Future<List<TaxRateTableRecord>> getAllTaxRateTables() async {
+    final db = await database;
+    final maps =
+        await db.query('tax_rate_tables', orderBy: 'effective_from DESC');
+    return maps.map(TaxRateTableRecord.fromMap).toList();
+  }
+
+  /// 删除除 [keepVersions] 之外的旧版本，避免无限增长。
+  ///
+  /// 保留最近若干版是为了「出问题时能切回上一版」；
+  /// 不保留全部则是为了避免每换一次口径就永久多一份 JSON。
+  Future<void> pruneTaxRateTables({int keepVersions = 5}) async {
+    final all = await getAllTaxRateTables();
+    if (all.length <= keepVersions) return;
+    final db = await database;
+    for (final old in all.skip(keepVersions)) {
+      // 永不清除当前激活版本
+      if (old.isActive) continue;
+      await db.delete('tax_rate_tables',
+          where: 'version = ?', whereArgs: [old.version]);
+    }
   }
 
   // ========== 离线队列操作方法 ==========

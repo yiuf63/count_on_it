@@ -230,6 +230,23 @@ class TaxCategory {
   final String legalBasis;
   final String? legalUrl;
 
+  /// 该税率口径的生效日期（与 [legalBasis] 对应的法规施行日）。
+  ///
+  /// 用于让「税率变化」可被记录与追溯：同一条税率在不同年度的口径
+  /// 可以通过 [effectiveFrom] + [supersededBy] 串成时间线。
+  final DateTime? effectiveFrom;
+
+  /// [legalBasis] 所指向的法规原文链接。
+  ///
+  /// 与 [legalUrl] 的区别：[sourceUrl] 是逐条税目可核验的来源链接，
+  /// 供 UI 展示「这个数字的依据在哪里」；[legalUrl] 保留旧字段兼容。
+  final String? sourceUrl;
+
+  /// 被哪部法规 / 哪个口径取代的说明（为空表示仍然有效）。
+  ///
+  /// 例：'2026-01-01 起由《中华人民共和国增值税法》第十条承接'。
+  final String? supersededBy;
+
   /// 备注
   final String? notes;
 
@@ -249,6 +266,9 @@ class TaxCategory {
     this.consumptionTax,
     required this.legalBasis,
     this.legalUrl,
+    this.effectiveFrom,
+    this.sourceUrl,
+    this.supersededBy,
     this.notes,
     this.priceThreshold,
     this.taxCode,
@@ -264,6 +284,10 @@ class TaxCategory {
         'consumption_tax': consumptionTax?.toJson(),
         'legal_basis': legalBasis,
         'legal_url': legalUrl,
+        if (effectiveFrom != null)
+          'effective_from': effectiveFrom!.toIso8601String(),
+        if (sourceUrl != null) 'source_url': sourceUrl,
+        if (supersededBy != null) 'superseded_by': supersededBy,
         'notes': notes,
         'price_threshold': priceThreshold?.toJson(),
         'tax_code': taxCode,
@@ -281,12 +305,24 @@ class TaxCategory {
             : null,
         legalBasis: json['legal_basis'] as String,
         legalUrl: json['legal_url'] as String?,
+        effectiveFrom: _parseDate(json['effective_from']),
+        sourceUrl: json['source_url'] as String?,
+        supersededBy: json['superseded_by'] as String?,
         notes: json['notes'] as String?,
         priceThreshold: json['price_threshold'] != null
             ? PriceThreshold.fromJson(json['price_threshold'])
             : null,
         taxCode: json['tax_code'] as String?,
       );
+}
+
+/// 解析 ISO-8601 日期字符串（`toJson` 用 [DateTime.toIso8601String] 序列化）。
+///
+/// 兼容 `2026-01-01` 与完整时间戳两种写法；无法解析时返回 null，
+/// 保证旧数据 / 脏数据不会让整个知识库反序列化失败。
+DateTime? _parseDate(Object? raw) {
+  if (raw is! String || raw.isEmpty) return null;
+  return DateTime.tryParse(raw);
 }
 
 /// 城建税地区级别

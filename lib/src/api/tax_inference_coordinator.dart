@@ -30,7 +30,7 @@ class TaxInferenceCoordinator {
         _localEngine = localEngine,
         _db = db,
         _network = network,
-        _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase(),
+        _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase.current,
         _calcEngine =
             calcEngine ?? TaxCalculationEngine(knowledgeBase: knowledgeBase);
 

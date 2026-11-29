@@ -54,3 +54,5 @@ flutter:
   assets:
     # Add assets from the images directory to the application.
     - assets/images/
+    # 版本化税率知识库（由 tool/dump_tax_categories.dart 从内置知识库导出）
+    - assets/data/tax_categories.json

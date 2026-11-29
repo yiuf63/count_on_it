@@ -7,7 +7,7 @@ import 'tax_knowledge_base.dart';
 ///
 /// 铁律实现：
 /// - 账单金额是真实支出（用户提供），税率来自知识库品类匹配（模型）。
-/// - 每条估算标注品类、法规依据与区间（小规模纳税人可能低至 3%）。
+/// - 每条估算标注品类、法规依据与区间（区间下界见 [smallScaleLevyRate]）。
 /// - 无法匹配品类的支出不产生税额数字，只计入"未识别"。
 ///
 /// 优先级：商户实测税率库（≥10 张发票真值）> 知识库品类默认税率。
@@ -18,11 +18,54 @@ class BillTaxEstimator {
   BillTaxEstimator({
     TaxKnowledgeBase? knowledgeBase,
     List<MerchantRateProfile>? measuredProfiles,
-  })  : _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase(),
+  })  : _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase.current,
         _measuredProfiles = measuredProfiles ?? const [];
 
-  /// 小规模纳税人的通用征收率（估算区间下界）
-  static const double smallTaxpayerRate = 0.03;
+  /// 小规模纳税人适用 3% 征收率的应税销售收入，减按 1% 征收。
+  ///
+  /// 现行口径：财政部 税务总局公告 2023 年第 19 号（2023-08-01）——
+  /// 「增值税小规模纳税人适用 3% 征收率的应税销售收入，减按 1% 征收率
+  /// 征收增值税」，执行至 [smallScaleLevyRateUntil]。
+  /// 来源：https://www.gov.cn/zhengce/zhengceku/202308/content_6896287.htm
+  ///
+  /// 这是估算区间的**下界**：账单里看不到商户的纳税人身份与销售额，
+  /// 所以下界取「该商户是小规模纳税人且已按 1% 计征」这一最轻情形。
+  /// 与之并列的更低下界是免征（月销售额 10 万元以下，含本数），
+  /// 见 [smallScaleMonthlyExemptionQuota]。
+  static const double smallScaleLevyRate = 0.01;
+
+  /// 政策依据编号：财政部 税务总局公告 2023 年第 19 号。
+  static const String smallScaleLevyLegalBasis = '财政部 税务总局公告 2023 年第 19 号';
+
+  /// [smallScaleLevyRate] 的适用截止日（含当日）：2027-12-31。
+  ///
+  /// 公告第三条「本公告执行至 2027 年 12 月 31 日」。到期后若未续期，
+  /// 征收率应恢复为 3%（即 [statutoryLevyRate]）。
+  static final DateTime smallScaleLevyRateUntil = DateTime(2027, 12, 31);
+
+  /// 法定征收率 3%（增值税法第十一条：简易计税方法征收率为百分之三）。
+  ///
+  /// 小规模纳税人的名义征收率是这一档，叠加 2023 年第 19 号公告后
+  /// 才是 1%。政策到期后应回落到本档。
+  static const double statutoryLevyRate = 0.03;
+
+  /// 小规模纳税人免征增值税的月销售额上限（元）。
+  ///
+  /// 财政部 税务总局公告 2023 年第 19 号第一条：月销售额 10 万元以下
+  /// （含本数）免征增值税。若商户在该额度内，发票/账单上的税额下界
+  /// 实际为 0 —— 因此 [BillTaxEstimate.taxRangeLow] 只是"按 1% 计征"
+  /// 的下界，不是"最低可能为 0"的绝对下界，basis 文案会说明这一点。
+  static const double smallScaleMonthlyExemptionQuota = 100000.0;
+
+  /// 取当前时点适用的小规模征收率。
+  ///
+  /// [at] 默认取当前时间：超过 2027-12-31 时返回法定征收率 3%。
+  static double effectiveSmallScaleRate({DateTime? at}) {
+    final now = at ?? DateTime.now();
+    return now.isAfter(smallScaleLevyRateUntil)
+        ? statutoryLevyRate
+        : smallScaleLevyRate;
+  }
 
   /// 对一笔支出做税额估算
   Future<BillTaxEstimate> estimate(BillEntry entry) async {
@@ -54,7 +97,14 @@ class BillTaxEstimator {
     final category = categories.first;
     final rate = category.vatRate;
     final taxHigh = entry.amount * rate / (1 + rate);
-    final taxLow = entry.amount * smallTaxpayerRate / (1 + smallTaxpayerRate);
+
+    // 区间下界：若商户是小规模纳税人，现行按 1% 减按征收（2023 年第 19 号）。
+    final levyRate = effectiveSmallScaleRate();
+    final taxLow = entry.amount * levyRate / (1 + levyRate);
+    final levyPercent = (levyRate * 100).toStringAsFixed(0);
+    final levyClause = levyRate == smallScaleLevyRate
+        ? '按 $levyPercent% 减按征收（$smallScaleLevyLegalBasis，执行至 2027-12-31）'
+        : '适用 $levyPercent% 法定征收率（$smallScaleLevyLegalBasis 已于 2027-12-31 到期）';
 
     return BillTaxEstimate(
       entry: entry,
@@ -65,7 +115,10 @@ class BillTaxEstimator {
       taxRangeHigh: taxHigh,
       basis: '按「${category.name}」${(rate * 100).toInt()}% 估算'
           '（${category.legalBasis}）；'
-          '若商户为小规模纳税人，实际可能低至 3%',
+          '若商户为小规模纳税人，$levyClause，'
+          '下界约 $levyPercent%；若其月销售额在 '
+          '${(smallScaleMonthlyExemptionQuota / 10000).toStringAsFixed(0)}'
+          ' 万元免征额内，则实际不产生增值税',
     );
   }
 
@@ -125,7 +178,12 @@ class BillTaxEstimator {
   }
 }
 
-/// 单笔账单支出的税额估算结果
+/// 单笔账单支出的税额估算结果。
+///
+/// 区间语义：[taxRangeHigh] 是「按知识库品类税率（一般纳税人）」的上界，
+/// [taxRangeLow] 是「商户为小规模纳税人、按 1% 减按征收」的下界；
+/// 月销售额 10 万元以下的小规模纳税人免征，故真实税额可能低于
+/// [taxRangeLow]（甚至为 0），该情形在 [basis] 文案中说明。
 class BillTaxEstimate {
   final BillEntry entry;
   final TaxCategory? category;

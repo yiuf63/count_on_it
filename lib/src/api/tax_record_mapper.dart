@@ -18,6 +18,11 @@ class TaxRecordMapper {
     );
   }
 
+  /// 把完整的间接税结果映射成记录。
+  ///
+  /// v5 起不再丢弃消费税与附加税：`IndirectTaxResult` 已经算出了
+  /// 增值税 + 消费税 + 附加税的完整构成，此前只落增值税一项，
+  /// 导致烟酒油类消费的统计口径系统性偏小。
   static TaxRecord? fromIndirectTaxResult({
     required IndirectTaxResult result,
     String? merchantName,
@@ -25,10 +30,15 @@ class TaxRecordMapper {
     final vat = result.vat;
     if (vat == null) return null;
 
+    final consumptionTax = result.consumptionTax?.amount ?? 0;
+    final surcharges = result.surcharges?.total ?? 0;
+
     return TaxRecord(
       totalAmount: result.input.paidAmount,
       rate: vat.rate,
       vatAmount: vat.amount,
+      consumptionTaxAmount: consumptionTax,
+      surchargeAmount: surcharges,
       netAmount: result.input.paidAmount - vat.amount,
       dateTime: result.input.timestamp,
       merchantName:

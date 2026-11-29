@@ -11,7 +11,7 @@ class TaxCalculationEngine {
   final TaxKnowledgeBase _knowledgeBase;
 
   TaxCalculationEngine({TaxKnowledgeBase? knowledgeBase})
-      : _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase();
+      : _knowledgeBase = knowledgeBase ?? TaxKnowledgeBase.current;
 
   /// 根据知识库税目 ID 计算税额
   ///

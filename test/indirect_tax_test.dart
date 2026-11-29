@@ -181,6 +181,55 @@ void main() {
       expect(all.length, greaterThan(10));
     });
 
+    test('交通运输服务（出租车/网约车）适用 9%', () {
+      final taxi = kb.getById('service_taxi');
+
+      expect(taxi, isNotNull);
+      expect(taxi!.vatRate, 0.09);
+      expect(taxi.notes, contains('9%'));
+      expect(taxi.notes, isNot(contains('适用 6%')));
+    });
+
+    test('公用事业按电力 13% / 自来水 9% / 天然气 9% 拆分', () {
+      final power = kb.getById('service_utility_power');
+      final water = kb.getById('service_utility_water');
+      final gas = kb.getById('service_utility_gas');
+
+      expect(power, isNotNull);
+      expect(power!.vatRate, 0.13);
+      expect(water, isNotNull);
+      expect(water!.vatRate, 0.09);
+      expect(gas, isNotNull);
+      expect(gas!.vatRate, 0.09);
+
+      // 三条都挂在原 id 之下，旧调用方可用 parent 归组
+      expect(power.parent, 'service_utility');
+      expect(water.parent, 'service_utility');
+      expect(gas.parent, 'service_utility');
+    });
+
+    test('每个税目都有生效日期与来源链接', () {
+      for (final category in kb.getAll()) {
+        expect(category.effectiveFrom, isNotNull,
+            reason: '${category.id} 缺少 effectiveFrom');
+        expect(category.sourceUrl, isNotNull,
+            reason: '${category.id} 缺少 sourceUrl');
+        expect(category.sourceUrl, startsWith('http'),
+            reason: '${category.id} 的 sourceUrl 不是链接');
+      }
+    });
+
+    test('知识库暴露 schemaVersion 与生效日期', () {
+      expect(TaxKnowledgeBase.schemaVersion, 'CN-VAT-2026.0');
+      expect(TaxKnowledgeBase.version, TaxKnowledgeBase.schemaVersion);
+      expect(TaxKnowledgeBase.effectiveFrom, DateTime(2026, 1, 1));
+    });
+
+    test('知识库税率只有 13% / 9% / 6% 三档', () {
+      final rates = kb.getAll().map((c) => c.vatRate).toSet();
+      expect(rates, everyElement(isIn([0.13, 0.09, 0.06])));
+    });
+
     test('gets category by id', () {
       final category = kb.getById('fuel_gasoline');
 

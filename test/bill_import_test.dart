@@ -80,6 +80,74 @@ void main() {
       expect(est.basis, contains('小规模'));
     });
 
+    test('小规模纳税人区间下界按 1% 减按征收（2023 年第 19 号）', () async {
+      final entry = BillEntry(
+        dateTime: DateTime(2026, 1, 15),
+        amount: 300,
+        description: '海底捞火锅',
+      );
+      final est = await estimator.estimate(entry);
+
+      // 下界：300 × 1% / 1.01 ≈ 2.97
+      expect(BillTaxEstimator.smallScaleLevyRate, 0.01);
+      expect(est.taxRangeLow, closeTo(300 * 0.01 / 1.01, 0.01));
+      expect(est.basis, contains('1%'));
+      expect(est.basis, contains('2023 年第 19 号'));
+      expect(est.basis, contains('2027-12-31'));
+      // 免征语义需在文案中说明：真实税额可能为 0
+      expect(est.basis, contains('免征'));
+    });
+
+    test('小规模征收率常量：法定 3%、执行至 2027-12-31', () {
+      expect(BillTaxEstimator.statutoryLevyRate, 0.03);
+      expect(BillTaxEstimator.smallScaleLevyRateUntil, DateTime(2027, 12, 31));
+      expect(BillTaxEstimator.smallScaleMonthlyExemptionQuota, 100000.0);
+      expect(
+        BillTaxEstimator.effectiveSmallScaleRate(at: DateTime(2026, 1, 1)),
+        0.01,
+      );
+      // 政策到期后应回落到法定征收率 3%
+      expect(
+        BillTaxEstimator.effectiveSmallScaleRate(at: DateTime(2028, 1, 1)),
+        0.03,
+      );
+    });
+
+    test('出租车/网约车支出按 9% 估算（交通运输服务）', () async {
+      final entry = BillEntry(
+        dateTime: DateTime(2026, 2, 3),
+        amount: 100,
+        description: '滴滴出行',
+      );
+      final est = await estimator.estimate(entry);
+
+      expect(est.isMatched, isTrue);
+      expect(est.rate, 0.09);
+      expect(est.estimatedTax, closeTo(100 * 0.09 / 1.09, 0.01));
+    });
+
+    test('水费按 9%、电费按 13% 估算', () async {
+      final water = await estimator.estimate(BillEntry(
+        dateTime: DateTime(2026, 3, 1),
+        amount: 100,
+        description: '水费',
+      ));
+      final power = await estimator.estimate(BillEntry(
+        dateTime: DateTime(2026, 3, 1),
+        amount: 100,
+        description: '电费',
+      ));
+      final gas = await estimator.estimate(BillEntry(
+        dateTime: DateTime(2026, 3, 1),
+        amount: 100,
+        description: '燃气费',
+      ));
+
+      expect(water.rate, 0.09);
+      expect(power.rate, 0.13);
+      expect(gas.rate, 0.09);
+    });
+
     test('超市购物按 13% 估算', () async {
       final entry = BillEntry(
         dateTime: DateTime(2026, 1, 17),

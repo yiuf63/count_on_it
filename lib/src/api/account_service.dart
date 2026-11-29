@@ -1,5 +1,6 @@
 import 'models.dart';
 import 'database_service.dart';
+import 'tax_ledger.dart';
 
 class AccountService {
   final DatabaseService _db = DatabaseService();
@@ -101,10 +102,12 @@ class AccountService {
 
   Future<double> calculateExpenseTaxRate() async {
     final records = await _db.getAllRecords();
-    final totalTax = records.fold<double>(0, (sum, r) => sum + r.vatAmount);
+    // 税额统一走台账；消费总额仍来自记录本身（台账只统计税额）
+    final totalTaxCents =
+        TaxLedger.summarize(TaxLedger.fromRecords(records)).invoiceFaceCents;
     final totalExpense =
         records.fold<double>(0, (sum, r) => sum + r.totalAmount);
     if (totalExpense == 0) return 0;
-    return totalTax / totalExpense;
+    return (totalTaxCents / 100) / totalExpense;
   }
 }
