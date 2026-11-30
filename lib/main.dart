@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'src/api/database_platform.dart';
 import 'src/app_view_model.dart';
 import 'src/widgets/bottom_nav_scaffold.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Web 端必须先装 sqflite 的 wasm factory，否则 openDatabase 直接抛
+  // "databaseFactory not initialized"，应用在首帧崩溃（表现为白屏）。
+  // 原生平台这里是空操作。
+  await DatabasePlatform.ensureInitialized();
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppViewModel(),

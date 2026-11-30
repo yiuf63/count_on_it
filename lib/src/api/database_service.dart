@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart' hide Transaction;
 import 'bookkeeping/category.dart';
+import 'database_platform.dart';
 import 'bookkeeping/ledger_account.dart';
 import 'indirect_tax_models.dart';
 import 'tax_rate_table_record.dart';
@@ -196,7 +196,8 @@ class DatabaseService {
   }
 
   Future<Database> _initDatabase(String databaseName) async {
-    final path = join(await getDatabasesPath(), databaseName);
+    // Web 端传纯文件名（IndexedDB），原生端传 getDatabasesPath() 拼的路径
+    final path = await DatabasePlatform.databasePath(databaseName);
     return await openDatabase(
       path,
       version: 7,

@@ -34,6 +34,9 @@ class PolicyService {
   }
 
   Future<PolicyConfig?> _loadFromCache() async {
+    // Web 端没有文件系统（path_provider 不可用），直接跳过缓存层。
+    // 配置本身有资产兜底，跳过缓存不影响功能。
+    if (kIsWeb) return null;
     try {
       final directory = await getApplicationDocumentsDirectory();
       final file = File('${directory.path}/vats_policy.json');
@@ -48,7 +51,9 @@ class PolicyService {
   }
 
   Future<PolicyConfig> _loadFromAssets() async {
-    // 假设我们在 assets/data/default_policy.json 准备了默认配置
+    // 注意：assets/data/default_policy.json 当前并不存在（pubspec 里也没声明），
+    // 这条路径必然抛错并落到下面的硬编码兜底。保留它是为了将来真的要外置
+    // 政策配置时无需改结构；正常启动日志里那条 404 是预期内的，不是故障。
     try {
       final content =
           await rootBundle.loadString('assets/data/default_policy.json');
@@ -88,6 +93,8 @@ class PolicyService {
   }
 
   Future<void> _saveToCache(String content) async {
+    // Web 端无文件系统，跳过落盘
+    if (kIsWeb) return;
     try {
       final directory = await getApplicationDocumentsDirectory();
       final file = File('${directory.path}/vats_policy.json');
