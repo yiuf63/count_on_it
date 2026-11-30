@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart' hide Transaction;
+import 'bookkeeping/category.dart';
+import 'bookkeeping/ledger_account.dart';
 import 'indirect_tax_models.dart';
 import 'tax_rate_table_record.dart';
 import 'models.dart' as models;
@@ -197,7 +199,7 @@ class DatabaseService {
     final path = join(await getDatabasesPath(), databaseName);
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: (db, version) async {
         await db.execute(
           '''
@@ -230,6 +232,7 @@ class DatabaseService {
         await _createAccountsTable(db);
         await _createTransactionsTable(db);
         await _createTaxRateTables(db);
+        await _createBookkeepingV7(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -261,8 +264,193 @@ class DatabaseService {
           // 旧版用户首次启动时由 TaxRateTable 用资产种子写入。
           await _createTaxRateTables(db);
         }
+        if (oldVersion < 7) {
+          // v7：完整记账域——账户、分录、分账、标签、预算、循环账单。
+          // 旧 accounts/transactions 表保留不动（legacy 记账流仍在使用），
+          // 新记账功能走 ledger_* 一组表。
+          await _createBookkeepingV7(db);
+          await _migrateLegacyToLedger(db);
+        }
       },
     );
+  }
+
+  /// v7 完整记账域的表结构。
+  ///
+  /// 与旧 `accounts` / `transactions` 分开的原因：
+  /// 旧表金额是 REAL（double）、分类是自由文本、账户不分资产负债，
+  /// 直接在旧表上加列会留下一堆语义混乱的兼容分支。
+  /// 旧表保持只读兼容，新功能全部走这组表。
+  Future<void> _createBookkeepingV7(Database db) async {
+    // 账户：区分资产/负债/受限，带信贷条款
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ledger_accounts(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'asset',
+        opening_balance_cents INTEGER NOT NULL DEFAULT 0,
+        current_balance_cents INTEGER NOT NULL DEFAULT 0,
+        credit_limit_cents INTEGER,
+        billing_day INTEGER,
+        due_day INTEGER,
+        minimum_payment_rate REAL DEFAULT 0.1,
+        note TEXT,
+        is_archived INTEGER NOT NULL DEFAULT 0,
+        is_default INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    // 记账条目：金额整数分，分类为稳定 id
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ledger_entries(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        type TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        occurred_at TEXT NOT NULL,
+        account_id INTEGER,
+        to_account_id INTEGER,
+        category_id TEXT,
+        merchant TEXT,
+        note TEXT,
+        tags TEXT,
+        reimbursement TEXT NOT NULL DEFAULT 'notApplicable',
+        tax_record_id INTEGER,
+        source_label TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    // 分账明细：一笔支出拆到多个分类
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ledger_entry_splits(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        entry_id INTEGER NOT NULL,
+        category_id TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        note TEXT,
+        FOREIGN KEY (entry_id) REFERENCES ledger_entries(id) ON DELETE CASCADE
+      )
+    ''');
+
+    // 预算
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ledger_budgets(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category_id TEXT NOT NULL,
+        limit_cents INTEGER NOT NULL,
+        period TEXT NOT NULL,
+        starts_on TEXT,
+        note TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
+
+    // 循环账单
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ledger_recurring(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        amount_cents INTEGER NOT NULL,
+        frequency TEXT NOT NULL,
+        anchor_day INTEGER NOT NULL,
+        anchor_month INTEGER NOT NULL DEFAULT 1,
+        category_id TEXT,
+        account_id INTEGER,
+        start_date TEXT,
+        end_date TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        auto_remind INTEGER NOT NULL DEFAULT 1,
+        note TEXT
+      )
+    ''');
+
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_ledger_entries_time ON ledger_entries(occurred_at)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_ledger_entries_category ON ledger_entries(category_id)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_ledger_splits_entry ON ledger_entry_splits(entry_id)');
+  }
+
+  /// 把旧 accounts / transactions 迁移到新记账表。
+  ///
+  /// 只在 v7 升级时跑一次，且**幂等**：新表已有数据就跳过，
+  /// 避免重复升级时把历史流水翻倍。
+  Future<void> _migrateLegacyToLedger(Database db) async {
+    final existing =
+        await db.rawQuery('SELECT COUNT(*) AS c FROM ledger_entries');
+    final entryCount = (existing.first['c'] as int?) ?? 0;
+    if (entryCount > 0) return;
+
+    // 1) 账户迁移
+    final oldAccounts = await db.query('accounts');
+    final accountIdMap = <int, int>{};
+    for (final row in oldAccounts) {
+      final id = row['id'] as int?;
+      final typeName = row['type'] as String? ?? 'bank';
+      final mapped = _mapLegacyAccountType(typeName);
+      final newId = await db.insert('ledger_accounts', {
+        'name': row['name'] as String? ?? '未命名账户',
+        'type': mapped.name,
+        'kind': mapped.kind.name,
+        'opening_balance_cents':
+            (((row['initial_balance'] as num?)?.toDouble() ?? 0) * 100).round(),
+        'current_balance_cents':
+            (((row['current_balance'] as num?)?.toDouble() ?? 0) * 100).round(),
+        'note': '从旧版账户迁移',
+        'is_default': (row['is_default'] as int?) ?? 0,
+        'created_at': DateTime.now().toIso8601String(),
+      });
+      if (id != null) accountIdMap[id] = newId;
+    }
+
+    // 2) 流水迁移
+    final oldTx = await db.query('transactions', orderBy: 'date_time ASC');
+    for (final row in oldTx) {
+      final amount = (row['amount'] as num?)?.toDouble() ?? 0;
+      final typeName = row['type'] as String? ?? 'expense';
+      final legacyCategory = row['category'] as String?;
+      final mappedCategory =
+          CategoryCatalog.mapLegacyLabel(legacyCategory) ?? 'exp_other';
+
+      await db.insert('ledger_entries', {
+        'type': typeName,
+        'amount_cents': (amount * 100).round(),
+        'occurred_at':
+            row['date_time'] as String? ?? DateTime.now().toIso8601String(),
+        'account_id': accountIdMap[row['from_account_id'] as int?] ??
+            accountIdMap[row['to_account_id'] as int?],
+        'to_account_id': accountIdMap[row['to_account_id'] as int?],
+        'category_id': typeName == 'transfer' ? null : mappedCategory,
+        'merchant': row['merchant_name'] as String?,
+        'note': row['note'] as String?,
+        'tags': legacyCategory == null ? null : jsonEncode([legacyCategory]),
+        'reimbursement': 'notApplicable',
+        'tax_record_id': row['tax_record_id'] as int?,
+        'source_label': '旧版流水迁移（原分类：${legacyCategory ?? '无'}）',
+        'created_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      });
+    }
+  }
+
+  static BookkeepingAccountType _mapLegacyAccountType(String legacy) {
+    switch (legacy) {
+      case 'wechat':
+      case 'alipay':
+        return BookkeepingAccountType.wallet;
+      case 'cash':
+        return BookkeepingAccountType.cash;
+      case 'credit':
+        return BookkeepingAccountType.creditCard;
+      case 'bank':
+      default:
+        return BookkeepingAccountType.debitCard;
+    }
   }
 
   /// 幂等地给表补列，已存在则跳过。

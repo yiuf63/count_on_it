@@ -115,9 +115,9 @@ void main() {
       expect(r.indirectTaxTotal, closeTo(36.3, 1e-9));
     });
 
-    test('v5: schema 版本为 5 且两列存在', () async {
+    test('v5: schema 版本为 7 且两列存在', () async {
       final dbConn = await db.database;
-      expect(await dbConn.getVersion(), 6);
+      expect(await dbConn.getVersion(), 7);
       final info = await dbConn.rawQuery('PRAGMA table_info(tax_records)');
       final cols = info.map((c) => c['name'] as String).toSet();
       expect(cols.contains('consumption_tax_amount'), isTrue);

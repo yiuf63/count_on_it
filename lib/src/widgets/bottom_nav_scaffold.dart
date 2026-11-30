@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../app_view_model.dart';
 import '../tax_footprint_view.dart';
 import 'invoice_home_view.dart';
+import 'ledger_accounts_view.dart';
+import 'ledger_home_view.dart';
+import 'reports_view.dart';
 import 'salary_xray_view.dart';
 import 'tax_rate_table_manage_view.dart';
 
@@ -19,6 +22,7 @@ class BottomNavScaffold extends StatelessWidget {
           body: IndexedStack(
             index: vm.selectedNavIndex,
             children: const [
+              LedgerHomeView(),
               InvoiceHomeView(),
               SalaryXRayView(),
               TaxFootprintView(),
@@ -31,6 +35,11 @@ class BottomNavScaffold extends StatelessWidget {
               vm.setSelectedNavIndex(index);
             },
             destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.account_balance_wallet_outlined),
+                selectedIcon: Icon(Icons.account_balance_wallet),
+                label: '记账',
+              ),
               NavigationDestination(
                 icon: Icon(Icons.qr_code_scanner_outlined),
                 selectedIcon: Icon(Icons.qr_code_scanner),
@@ -146,6 +155,29 @@ class SettingsView extends StatelessWidget {
                 ),
               );
             },
+          ),
+          ListTile(
+            leading: const Icon(Icons.pie_chart_outline),
+            title: const Text('报表'),
+            subtitle: const Text('分类占比、收支趋势、标签汇总'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportsView()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: const Text('账户管理'),
+            subtitle: Text(
+              '${vm.ledgerAccounts.length} 个账户 · '
+              '净资产 ${vm.netWorth.netWorth.display}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LedgerAccountsView()),
+            ),
           ),
           const ListTile(
             leading: Icon(Icons.privacy_tip_outlined),

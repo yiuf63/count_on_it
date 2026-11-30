@@ -14,7 +14,7 @@ void main() {
   });
 
   group('BottomNavScaffold', () {
-    testWidgets('shows 4 navigation items', (tester) async {
+    testWidgets('shows 5 navigation items', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: ChangeNotifierProvider(
@@ -26,8 +26,13 @@ void main() {
 
       await tester.pump();
 
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
       // 导航栏位于底部导航条内（页面 AppBar 可能与标签同名，限定范围查找）
+      expect(
+        find.descendant(
+            of: find.byType(NavigationBar), matching: find.text('记账')),
+        findsOneWidget,
+      );
       final navBar = find.descendant(
         of: find.byType(NavigationBar),
         matching: find.text('看见真税'),

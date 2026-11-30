@@ -25,6 +25,11 @@ import 'api/direct_tax.dart';
 import 'api/tax_ledger.dart';
 import 'api/tax_rate_table.dart';
 import 'api/tax_rate_table_record.dart';
+import 'api/bookkeeping/bookkeeping_repository.dart';
+import 'api/bookkeeping/ledger_account.dart';
+import 'api/bookkeeping/ledger_entry.dart';
+import 'api/bookkeeping/budget.dart';
+import 'api/bookkeeping/report_engine.dart';
 import 'api/social_insurance_model.dart';
 
 enum TimelineItemType {
@@ -96,6 +101,55 @@ class AppViewModel with ChangeNotifier {
   List<Account> _accounts = [];
   bool _isOffline = false;
   String? _lastUserInput;
+
+  // ---- V4：完整记账域 ----
+  final BookkeepingRepository _bookkeeping = BookkeepingRepository();
+  List<LedgerAccount> _ledgerAccounts = [];
+  List<LedgerEntry> _ledgerEntries = [];
+  List<Budget> _budgets = [];
+  List<RecurringRule> _recurringRules = [];
+
+  /// 记账账户（资产/负债/受限）。
+  List<LedgerAccount> get ledgerAccounts => List.unmodifiable(_ledgerAccounts);
+
+  /// 记账条目。
+  List<LedgerEntry> get ledgerEntries => List.unmodifiable(_ledgerEntries);
+
+  List<Budget> get budgets => List.unmodifiable(_budgets);
+
+  List<RecurringRule> get recurringRules => List.unmodifiable(_recurringRules);
+
+  /// 净资产。
+  NetWorth get netWorth => NetWorth.fromAccounts(_ledgerAccounts);
+
+  /// 记账域仓储（供界面直接做增删改）。
+  BookkeepingRepository get bookkeeping => _bookkeeping;
+
+  /// 本月现金流。
+  CashFlowSummary get currentMonthCashFlow {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, 1);
+    final end = DateTime(now.year, now.month + 1, 1);
+    return ReportEngine.cashFlow(_ledgerEntries, start: start, end: end);
+  }
+
+  /// 加载记账域全部数据。
+  Future<void> loadBookkeeping() async {
+    try {
+      _ledgerAccounts = await _bookkeeping.loadAccounts();
+      _ledgerEntries = await _bookkeeping.loadEntries(limit: 500);
+      _budgets = await _bookkeeping.loadBudgets();
+      _recurringRules = await _bookkeeping.loadRecurring();
+    } catch (e) {
+      debugPrint('记账数据加载失败: $e');
+    }
+    notifyListeners();
+  }
+
+  /// 记账数据变更后刷新（保存条目、改账户后调用）。
+  Future<void> refreshBookkeeping() async {
+    await loadBookkeeping();
+  }
 
   int get selectedNavIndex => _selectedNavIndex;
   bool get isDarkMode => _isDarkMode;
@@ -244,6 +298,7 @@ class AppViewModel with ChangeNotifier {
     await loadSalaryProfile();
     await loadInsuranceIdentity();
     await loadDirectTaxEntries();
+    await loadBookkeeping();
     _networkStatusSubscription = _network.onStatusChange.listen((online) {
       _isOffline = !online;
       notifyListeners();
