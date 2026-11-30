@@ -185,14 +185,32 @@ class DatabaseService {
     _databaseNameOverride = null;
   }
 
+  /// 进行中的初始化 Future，按库名缓存。
+  ///
+  /// 必须有这个：`database` getter 是 async 的，两个调用方并发进入时
+  /// 都会看到 `_databases[name] == null`，于是同时调 `openDatabase()`。
+  /// sqflite 对同一路径的并发 open 在 Web 端会互相阻塞、双双挂死——
+  /// 表现为记账主页永远转圈（2026-11-30 线上事故的根因）。
+  /// 原生端因为 open 很快通常看不出来，Web 端 wasm 初始化慢就把竞态放大了。
+  static final Map<String, Future<Database>> _pendingOpens = {};
+
   Future<Database> get database async {
     final databaseName = _databaseNameOverride ?? _databaseName;
     final existingDatabase = _databases[databaseName];
     if (existingDatabase != null) return existingDatabase;
 
-    final initializedDatabase = await _initDatabase(databaseName);
-    _databases[databaseName] = initializedDatabase;
-    return initializedDatabase;
+    // 已有初始化在进行：复用同一个 Future，绝不重复 open
+    final pending = _pendingOpens[databaseName];
+    if (pending != null) return pending;
+
+    final future = _initDatabase(databaseName).then((db) {
+      _databases[databaseName] = db;
+      return db;
+    }).whenComplete(() {
+      _pendingOpens.remove(databaseName);
+    });
+    _pendingOpens[databaseName] = future;
+    return future;
   }
 
   Future<Database> _initDatabase(String databaseName) async {
