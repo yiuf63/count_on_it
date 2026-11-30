@@ -14,12 +14,11 @@ import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 /// `Bad state: databaseFactory not initialized`，整个应用在首帧就崩，
 /// 表现为白屏。2026-11-30 上线时就踩了这个坑。
 ///
-/// Web 端需要 `sqflite_common_ffi_web`：它在浏览器的 shared worker 里
-/// 跑 sqlite3 的 wasm 版，数据存 IndexedDB。所需产物放在 `web/`：
+/// Web 端需要 `sqflite_common_ffi_web`：它把 sqlite3 的 wasm 版跑在浏览器里，
+/// 数据存 IndexedDB。所需产物放在 `web/`：
 /// - `sqlite3.wasm`：sqlite3 的 WebAssembly 二进制
-/// - `sqflite_sw.js`：编译好的 shared worker
 ///
-/// 两个文件都由 `tool/` 下的脚本生成，不手工维护。
+/// 本实现刻意**不使用 shared worker**，见 [ensureInitialized] 里的说明。
 ///
 /// ## 为什么不在这里做降级
 ///
@@ -50,7 +49,16 @@ class DatabasePlatform {
     if (_initialized) return;
 
     try {
-      databaseFactory = databaseFactoryFfiWeb;
+      // 用「不用 shared worker」的实现。
+      //
+      // 默认的 databaseFactoryFfiWeb 依赖 SharedWorker 承载 sqlite3：
+      // 在 GitHub Pages 这类环境下，浏览器请求 sqflite_sw.js 后会一直
+      // 挂着不完成（2026-11-30 线上实测：该请求 30 秒后仍未 finished），
+      // 连带 openDatabase 永不返回，记账主页永远转圈。
+      //
+      // NoWebWorker 版在主线程直接跑 wasm，代价是长查询会阻塞 UI，
+      // 但本项目的查询都是单表小数据量，换来的是可靠启动。
+      databaseFactory = databaseFactoryFfiWebNoWebWorker;
       _initialized = true;
       _initError = null;
     } catch (e, st) {
