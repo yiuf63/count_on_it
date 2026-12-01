@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'src/api/database_platform.dart';
 import 'src/app_view_model.dart';
+import 'src/design/app_theme.dart';
 import 'src/widgets/bottom_nav_scaffold.dart';
 
 void main() async {
@@ -30,17 +31,10 @@ class CountOnItApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Count On It',
       themeMode: vm.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1E3A5F)),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1E3A5F),
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
+      // 设计系统集中在 src/design/：token、主题、共享组件。
+      // 页面里不再直接写颜色、字号、圆角。
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       home: const BottomNavScaffold(),
     );
   }

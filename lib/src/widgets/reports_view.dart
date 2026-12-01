@@ -20,24 +20,40 @@ import '../api/bookkeeping/category.dart';
 import '../api/bookkeeping/ledger_entry.dart';
 import '../api/bookkeeping/money.dart';
 import '../api/bookkeeping/report_engine.dart';
+import '../design/app_tokens.dart';
+import '../design/ledger_components.dart';
 
-/// 支出柱/支出占比统一用暖色，收入统一用冷绿色，避免两处配色不一致。
-const Color _expenseColor = Color(0xFFEF6C00);
-const Color _incomeColor = Color(0xFF2E7D32);
-
-/// 分类占比调色板（前 7 色给分类，最后一个是「其他」）。
+/// 分类占比调色板。
 ///
-/// 固定色值而不是从主题派生：扇区之间必须能区分，主题色只有一个主色相。
-const List<Color> _categoryPalette = <Color>[
-  Color(0xFF1E88E5),
-  Color(0xFFFB8C00),
-  Color(0xFF43A047),
-  Color(0xFF8E24AA),
-  Color(0xFF00ACC1),
-  Color(0xFFD81B60),
-  Color(0xFF6D4C41),
-  Color(0xFF90A4AE),
+/// 与账本的支出/收入语义色分开：饼图扇区要的是**互相可区分**，
+/// 而语义色是**表达盈亏**。所以这里是一组中等饱和度的区分色，
+/// 深浅主题各一套，保持同色相、调整明度以适配底色。
+const List<Color> _categoryPaletteLight = <Color>[
+  Color(0xFF4A6FA5),
+  Color(0xFFB5763A),
+  Color(0xFF4F7F55),
+  Color(0xFF7E5A8C),
+  Color(0xFF3F7A80),
+  Color(0xFFA05A6B),
+  Color(0xFF6E6255),
+  Color(0xFF8E8A82),
 ];
+
+const List<Color> _categoryPaletteDark = <Color>[
+  Color(0xFF8FB0D9),
+  Color(0xFFDCA86F),
+  Color(0xFF8FBF95),
+  Color(0xFFB79AC4),
+  Color(0xFF7FB6BC),
+  Color(0xFFD095A3),
+  Color(0xFFA79B8B),
+  Color(0xFF9C988F),
+];
+
+/// 按主题取分类调色板。
+List<Color> _paletteFor(Brightness brightness) => brightness == Brightness.dark
+    ? _categoryPaletteDark
+    : _categoryPaletteLight;
 
 /// 报表页。
 class ReportsView extends StatefulWidget {
@@ -276,36 +292,14 @@ class _ReportsViewState extends State<ReportsView> {
   }
 
   Widget _buildEmptyGuide(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
+    // 空状态要有一个明确的下一步，而不是只说明"没有数据"。
+    return const Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.insights_outlined,
-              size: 56,
-              color: theme.colorScheme.outline,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '还没有可统计的数据',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '先记几笔收支，这里就会有用报表：'
-              '分类占比、收支趋势、标签汇总都会自动出来。',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.6,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+        padding: EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
+        child: LedgerEmptyState(
+          icon: Icons.insights_outlined,
+          title: '还没有可统计的数据',
+          message: '先记几笔收支，这里就会分类占比、收支趋势和标签汇总。',
         ),
       ),
     );
@@ -370,88 +364,68 @@ class _ReportsViewState extends State<ReportsView> {
   // ---------------------------------------------------------------------------
 
   Widget _buildOverviewCard(BuildContext context, CashFlowSummary flow) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final colors = AppColors.of(context);
     final hasIncome = flow.incomeCents > 0;
     final savingsText =
         hasIncome ? '${(flow.savingsRate * 100).toStringAsFixed(1)}%' : '—';
     final pending = flow.pendingReimbursementCents > 0;
 
-    return _SectionCard(
-      title: '收支概览',
-      subtitle: hasIncome ? '储蓄率 = 结余 / 收入' : '本期没有收入，储蓄率不显示',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Metric(
-                  label: '支出',
-                  value: flow.expense.display,
-                  valueColor: _expenseColor,
-                ),
-              ),
-              Expanded(
-                child: _Metric(
-                  label: '收入',
-                  value: flow.income.display,
-                  valueColor: _incomeColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Metric(
-                  label: '结余',
-                  value: flow.net.display,
-                  valueColor: flow.net.isNegative ? scheme.error : null,
-                ),
-              ),
-              Expanded(
-                child: _Metric(label: '储蓄率', value: savingsText),
-              ),
-            ],
-          ),
-          if (pending) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: scheme.tertiaryContainer.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.receipt_long_outlined,
-                    size: 16,
-                    color: scheme.onTertiaryContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '其中待报销垫付 ${flow.pendingReimbursement.display}，'
-                      '报销到账后不计入自付',
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: scheme.onTertiaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    // 收支概览是报表页的主视觉：摘要面承载"结余"这个结论，
+    // 支出/收入降为指标。改造前四个数字等权平铺，
+    // 用户看不出哪个才是要读的那个（skill: dashboard 优先决策而非指标数量）。
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LedgerBand(
+          label: '本期结余',
+          amount: flow.net.display,
+          caption: hasIncome ? '储蓄率 $savingsText（结余 ÷ 收入）' : '本期没有收入，储蓄率不显示',
+          metrics: [
+            // 摘要面内必须用 onBand 系列：深色底 + 普通语义色
+            // 对比度只有 1.9:1，实测几乎看不清。
+            MetricTile(
+              label: '支出',
+              value: flow.expense.display,
+              icon: Icons.north_east,
+              valueColor: colors.onBandExpense,
+            ),
+            MetricTile(
+              label: '收入',
+              value: flow.income.display,
+              icon: Icons.south_west,
+              valueColor: colors.onBandIncome,
             ),
           ],
+        ),
+        if (pending) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.receipt_long_outlined,
+                  size: 14,
+                  color: colors.inkFaint,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '其中待报销垫付 ${flow.pendingReimbursement.display}，'
+                  '报销到账后不计入自付',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.4,
+                    color: colors.inkFaint,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 
@@ -539,7 +513,8 @@ class _ReportsViewState extends State<ReportsView> {
           label: head[i].name,
           amount: head[i].amount,
           share: head[i].share,
-          color: _categoryPalette[i % _categoryPalette.length],
+          color: _paletteFor(Theme.of(context).brightness)[
+              i % _paletteFor(Theme.of(context).brightness).length],
           taxHint: head[i].taxHint,
         ),
     ];
@@ -554,7 +529,7 @@ class _ReportsViewState extends State<ReportsView> {
             label: '其他 $restCount 类',
             amount: Money(restCents),
             share: report.totalCents == 0 ? 0 : restCents / report.totalCents,
-            color: _categoryPalette.last,
+            color: _paletteFor(Theme.of(context).brightness).last,
           ),
         );
       }
@@ -685,7 +660,7 @@ class _ReportsViewState extends State<ReportsView> {
                         BarChartRodData(
                           toY: trend[i].expense.yuan,
                           width: 9,
-                          color: _expenseColor,
+                          color: AppColors.of(context).expense,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(3),
                           ),
@@ -693,7 +668,7 @@ class _ReportsViewState extends State<ReportsView> {
                         BarChartRodData(
                           toY: trend[i].income.yuan,
                           width: 9,
-                          color: _incomeColor,
+                          color: AppColors.of(context).income,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(3),
                           ),
@@ -798,9 +773,9 @@ class _ReportsViewState extends State<ReportsView> {
           const SizedBox(height: 10),
           Row(
             children: [
-              _buildLegendDot(context, '支出', _expenseColor),
+              _buildLegendDot(context, '支出', AppColors.of(context).expense),
               const SizedBox(width: 16),
-              _buildLegendDot(context, '收入', _incomeColor),
+              _buildLegendDot(context, '收入', AppColors.of(context).income),
             ],
           ),
         ],
@@ -895,7 +870,9 @@ class _ReportsViewState extends State<ReportsView> {
                               value: item.share.clamp(0.0, 1.0),
                               minHeight: 4,
                               backgroundColor: scheme.surfaceContainerHighest,
-                              color: _expenseColor.withValues(alpha: 0.7),
+                              color: AppColors.of(context)
+                                  .expense
+                                  .withValues(alpha: 0.7),
                             ),
                           ),
                         ),
@@ -1016,8 +993,8 @@ class _ReportsViewState extends State<ReportsView> {
             child: CustomPaint(
               painter: _DailyBarPainter(
                 values: [for (final bucket in buckets) bucket.cents],
-                barColor: _expenseColor.withValues(alpha: 0.75),
-                peakColor: _expenseColor,
+                barColor: AppColors.of(context).expense.withValues(alpha: 0.75),
+                peakColor: AppColors.of(context).expense,
               ),
             ),
           ),
@@ -1214,41 +1191,20 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final caption = subtitle;
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.5),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          if (caption != null) ...[
-            const SizedBox(height: 4),
-            Text(
+    // 改用设计系统的分组：标题 + 细线 + 内容，不再是一张卡片。
+    // 账本靠留白与细线分组，七个区块各自套卡片会让所有内容等权。
+    return LedgerSection(
+      title: title,
+      trailing: caption == null
+          ? null
+          : Text(
               caption,
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.labelSmall,
             ),
-          ],
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: child,
     );
   }
 }
@@ -1291,43 +1247,6 @@ class _EmptyHint extends StatelessWidget {
 }
 
 /// 单个指标：小标题 + 大字数值。
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value, this.valueColor});
-
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// 日支出柱状图：用 [CustomPaint] 手绘，避免为一条简单曲线引入额外图表配置。
 class _DailyBarPainter extends CustomPainter {

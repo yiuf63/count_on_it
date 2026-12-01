@@ -278,6 +278,9 @@ class AppViewModel with ChangeNotifier {
     // 先加载版本化税率表：后续所有税额计算都要用它
     await TaxRateTable.instance.ensureLoaded();
     await loadTaxRateVersions();
+    // 税率表加载完就通知一次：设置页可能在 _init 之前就 build 了，
+    // 那时读到的是「未加载」。尽早通知让口径信息正确显示。
+    notifyListeners();
     await _policyService.init();
 
     final config = LLMConfig.fromEnv();

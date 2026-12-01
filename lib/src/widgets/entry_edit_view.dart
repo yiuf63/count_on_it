@@ -19,6 +19,7 @@ import '../api/bookkeeping/category.dart';
 import '../api/bookkeeping/ledger_account.dart';
 import '../api/bookkeeping/ledger_entry.dart';
 import '../api/bookkeeping/money.dart';
+import '../design/app_tokens.dart';
 
 /// 分类图标名 → Material 图标。
 ///
@@ -508,33 +509,38 @@ class _EntryEditViewState extends State<EntryEditView> {
         centerTitle: true,
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pageGutter,
+          AppSpacing.sm,
+          AppSpacing.pageGutter,
+          AppSpacing.xl,
+        ),
         children: [
           _buildTypeSelector(),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.lg),
           _buildAmountField(context),
           if (_type != EntryType.transfer) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.lg),
             _buildCategorySection(context),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xs),
             _buildSplitSwitch(context),
             if (_splitMode) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.xs),
               _buildSplitEditor(context),
             ],
           ],
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.lg),
           _buildAccountsSection(context),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           _buildDateTile(context),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           _buildMerchantField(),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
           _buildNoteField(),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.lg),
           _buildTagsSection(context),
           if (_type == EntryType.expense) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.lg),
             _buildReimbursementField(),
           ],
           if (_submitAttempted && problems.isNotEmpty) ...[

@@ -20,6 +20,8 @@ import 'package:flutter/services.dart';
 import '../api/bookkeeping/bookkeeping_repository.dart';
 import '../api/bookkeeping/ledger_account.dart';
 import '../api/bookkeeping/money.dart';
+import '../design/app_tokens.dart';
+import '../design/ledger_components.dart';
 
 /// [BookkeepingAccountType.icon] 是字符串（domain 层不依赖 Flutter），
 /// 界面在这一层映射成 Material 图标。
@@ -243,12 +245,24 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
             onPressed: _busy || _loading ? null : _recalculate,
             icon: const Icon(Icons.calculate_outlined),
           ),
+          // 主操作放 AppBar，不用悬浮按钮：悬浮按钮会长期遮挡列表内容
+          // （实测压住「受限资产」分组标题），加大底部内边距也解决不了
+          // 滚动中途的遮挡。与记账主页保持同一套动作位置。
+          if (!_loading)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: FilledButton.tonalIcon(
+                onPressed: _busy ? null : () => _openEditor(),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('新增'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+            ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _busy || _loading ? null : () => _openEditor(),
-        icon: const Icon(Icons.add),
-        label: const Text('新增账户'),
       ),
       body: _buildBody(context),
     );
@@ -296,7 +310,12 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
       onRefresh: () => _load(showLoading: false),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.pageGutter,
+          AppSpacing.sm,
+          AppSpacing.pageGutter,
+          AppSpacing.xl,
+        ),
         children: [
           _buildNetWorthCard(context),
           const SizedBox(height: 16),
@@ -365,16 +384,17 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
 
   Widget _buildNetWorthCard(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final colors = AppColors.of(context);
     final netWorth = _netWorth;
-    final onContainer = scheme.onPrimaryContainer;
+    final onContainer = colors.onLedgerBand;
     final debtPercent = (netWorth.debtRatio * 100);
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      // 与记账主页摘要面同构：墨色底 + 大圆角，整屏只有一个视觉重心
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(20),
+        color: colors.ledgerBand,
+        borderRadius: BorderRadius.circular(AppRadius.summary),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,8 +402,10 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
           Text(
             '净资产',
             style: TextStyle(
-              fontSize: 13,
-              color: onContainer.withValues(alpha: 0.8),
+              fontSize: 12.5,
+              letterSpacing: 0.6,
+              fontWeight: FontWeight.w500,
+              color: onContainer.withValues(alpha: 0.72),
             ),
           ),
           const SizedBox(height: 4),
@@ -392,11 +414,9 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
             alignment: Alignment.centerLeft,
             child: Text(
               netWorth.netWorth.display,
-              style: TextStyle(
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
+              style: theme.textTheme.displaySmall?.copyWith(
                 color: onContainer,
+                fontSize: 36,
               ),
             ),
           ),
@@ -408,38 +428,48 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
               color: onContainer.withValues(alpha: 0.75),
             ),
           ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          const SizedBox(height: AppSpacing.md),
+          // 用共享的 MetricTile：它在摘要面上自带正确的前景与底色。
+          // 之前这里用的是 scheme.onPrimaryContainer（白底场景），
+          // 但摘要面已改成墨色底，结果白底叠白底、四个指标几乎看不见。
+          Row(
             children: [
-              _buildSummaryMetric(
-                context,
-                label: '可动用净资产',
-                value: netWorth.liquidNetWorth.display,
-                icon: Icons.savings_outlined,
-              ),
-              _buildSummaryMetric(
-                context,
-                label: '资产',
-                value: netWorth.assets.display,
-                icon: Icons.account_balance_outlined,
-              ),
-              _buildSummaryMetric(
-                context,
-                label: '负债',
-                value: netWorth.liabilities.display,
-                icon: Icons.credit_card,
-              ),
-              if (netWorth.restricted.isPositive)
-                _buildSummaryMetric(
-                  context,
-                  label: '受限资产',
-                  value: netWorth.restricted.display,
-                  icon: Icons.lock_outline,
+              Expanded(
+                child: MetricTile(
+                  label: '可动用',
+                  value: netWorth.liquidNetWorth.display,
+                  icon: Icons.savings_outlined,
                 ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: MetricTile(
+                  label: '资产',
+                  value: netWorth.assets.display,
+                  icon: Icons.account_balance_outlined,
+                ),
+              ),
+              if (netWorth.liabilities.isPositive) ...[
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: MetricTile(
+                    label: '负债',
+                    value: netWorth.liabilities.display,
+                    icon: Icons.credit_card,
+                    valueColor: colors.onBandLiability,
+                  ),
+                ),
+              ],
             ],
           ),
+          if (netWorth.restricted.isPositive) ...[
+            const SizedBox(height: AppSpacing.xs),
+            MetricTile(
+              label: '受限资产（已计入净资产）',
+              value: netWorth.restricted.display,
+              icon: Icons.lock_outline,
+            ),
+          ],
           if (netWorth.restricted.isPositive) ...[
             const SizedBox(height: 12),
             Text(
@@ -462,52 +492,6 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryMetric(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required IconData icon,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = scheme.onPrimaryContainer;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color.withValues(alpha: 0.85)),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: color.withValues(alpha: 0.75),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -928,8 +912,8 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
 
   /// 负债/警示色：用琥珀而不是错误红——欠款是正常财务状态。
   Color _warningColor(ThemeData theme) => theme.brightness == Brightness.dark
-      ? const Color(0xFFFFC069)
-      : const Color(0xFF8A5300);
+      ? AppColors.dark.liability
+      : AppColors.light.liability;
 }
 
 /// 账户卡片右上角菜单的动作。

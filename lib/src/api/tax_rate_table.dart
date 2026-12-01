@@ -262,8 +262,12 @@ class TaxRateTable {
     final date = '${effective.year}-'
         '${effective.month.toString().padLeft(2, '0')}-'
         '${effective.day.toString().padLeft(2, '0')}';
+    // sourceLabel 为「未加载」说明 ensureLoaded 还没跑完（首帧竞态）。
+    // 此时不要把它当成真话展示，退回到只报版本与日期。
+    final source = sourceLabel == '未加载' ? null : sourceLabel;
     return '税率口径 ${kb.tableVersion}，自 $date 起生效'
-        '（${kb.getAll().length} 个税目），来源：$sourceLabel';
+        '（${kb.getAll().length} 个税目）'
+        '${source == null ? '' : '，来源：$source'}';
   }
 
   /// 校验一份税率表 JSON 是否自洽。
