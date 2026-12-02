@@ -165,7 +165,6 @@ class _LedgerHomeViewState extends State<LedgerHomeView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('记账'),
-        centerTitle: true,
         actions: [
           IconButton(
             tooltip: '添加账户',
@@ -234,55 +233,49 @@ class _LedgerHomeViewState extends State<LedgerHomeView> {
       );
     }
 
-    return RefreshIndicator(
+    // 用 ResponsiveListView：宽屏时内容列限宽并居中，
+    // 避免一行横跨 1440px（实测该宽度下完全无法阅读）。
+    return ResponsiveListView(
       onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageGutter,
-          AppSpacing.sm,
-          AppSpacing.pageGutter,
-          AppSpacing.scrollBottomInset,
-        ),
-        children: [
-          // 首次使用：整屏只讲一件事——添加账户。此时展示净资产 ¥0.00
-          // 之类的零值指标没有任何信息量（skill 明确点名的
-          // "repeated zero metrics"），反而让人以为软件坏了。
-          if (_accounts.isEmpty) ...[
-            _buildFirstRun(context),
-          ] else ...[
-            _buildLedgerBand(context),
-            _buildMonthSection(context),
-          ],
-          if (_budgetUsages.isNotEmpty)
-            LedgerSection(
-              title: '预算',
-              child: _buildBudgetSection(context),
-            ),
-          if (_upcomingRecurring.isNotEmpty)
-            LedgerSection(
-              title: '近期账单',
-              trailing: Text(
-                '7 天内',
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              child: _buildRecurringSection(context),
-            ),
-          if (_accounts.isNotEmpty)
-            LedgerSection(
-              title: '最近流水',
-              trailing: _recentEntries.isEmpty
-                  ? null
-                  : Text(
-                      '${_recentEntries.length} 条',
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-              child: _recentEntries.isEmpty
-                  ? _buildEmptyEntryHint(context)
-                  : Column(children: _buildEntryRows(context)),
-            ),
+      maxWidth: AppLayout.readableMax,
+      children: [
+        // 首次使用：整屏只讲一件事——添加账户。此时展示净资产 ¥0.00
+        // 之类的零值指标没有任何信息量（skill 明确点名的
+        // "repeated zero metrics"），反而让人以为软件坏了。
+        if (_accounts.isEmpty) ...[
+          _buildFirstRun(context),
+        ] else ...[
+          _buildLedgerBand(context),
+          _buildMonthSection(context),
         ],
-      ),
+        if (_budgetUsages.isNotEmpty)
+          LedgerSection(
+            title: '预算',
+            child: _buildBudgetSection(context),
+          ),
+        if (_upcomingRecurring.isNotEmpty)
+          LedgerSection(
+            title: '近期账单',
+            trailing: Text(
+              '7 天内',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+            child: _buildRecurringSection(context),
+          ),
+        if (_accounts.isNotEmpty)
+          LedgerSection(
+            title: '最近流水',
+            trailing: _recentEntries.isEmpty
+                ? null
+                : Text(
+                    '${_recentEntries.length} 条',
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+            child: _recentEntries.isEmpty
+                ? _buildEmptyEntryHint(context)
+                : Column(children: _buildEntryRows(context)),
+          ),
+      ],
     );
   }
 

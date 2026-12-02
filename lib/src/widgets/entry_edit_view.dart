@@ -20,6 +20,7 @@ import '../api/bookkeeping/ledger_account.dart';
 import '../api/bookkeeping/ledger_entry.dart';
 import '../api/bookkeeping/money.dart';
 import '../design/app_tokens.dart';
+import '../design/ledger_components.dart';
 
 /// 分类图标名 → Material 图标。
 ///
@@ -508,7 +509,9 @@ class _EntryEditViewState extends State<EntryEditView> {
         title: Text(_isEditing ? '编辑记账' : '新增记账'),
         centerTitle: true,
       ),
-      body: ListView(
+      // 表单必须限宽：宽屏下让输入框横跨 1440px 极难使用。
+      body: ResponsiveListView(
+        maxWidth: 640,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.pageGutter,
           AppSpacing.sm,

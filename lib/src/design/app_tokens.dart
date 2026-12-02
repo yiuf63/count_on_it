@@ -50,6 +50,58 @@ abstract final class AppSpacing {
   static const double scrollBottomInset = 32;
 }
 
+/// 断点。
+///
+/// 按 skill 的要求取「由内容驱动的小集合」，不按设备名分支：
+/// - [compact] 以下：手机竖屏，底部导航 + 单列
+/// - [medium] 以上：平板/小窗，导航栏（NavigationRail）+ 单列但限宽
+/// - [expanded] 以上：桌面/宽网页，导航栏 + 内容限宽（可并排）
+abstract final class AppBreakpoints {
+  /// 底部导航够用的最大宽度。
+  static const double compact = 600;
+
+  /// 侧边导航栏开始合适的宽度。
+  static const double medium = 900;
+
+  /// 宽屏：内容必须限宽，否则一行横跨整屏无法阅读。
+  static const double expanded = 1200;
+}
+
+/// 阅读宽度约束。
+///
+/// 宽屏上把内容拉到 1440px 是排版事故：一行文字跨屏几十个字，
+/// 眼睛无法定位下一行。这里给正文一个上限，多出来的空间用作留白，
+/// 而不是把每个元素都拉长。
+abstract final class AppLayout {
+  /// 单列内容的最大宽度（表单、设置、列表）。
+  ///
+  /// 这个值随可用宽度变化：窄屏用满，宽屏收窄。
+  /// - 手机（< 600）：铺满，左右各 20 边距
+  /// - 中间（600–900）：720，两侧留白开始出现
+  /// - 宽屏（≥ 900，有侧边导航）：848
+  ///
+  /// 之所以不固定一个值：848 在 899px 窗口下只剩 51px 余量，
+  /// 内容几乎铺满且底部导航很松散；而 720 在 1440px 下右侧
+  /// 空出近 600px 又显得空旷。按可用宽度取值两者都能成立。
+  static double readableMaxFor(double width) {
+    if (width >= AppBreakpoints.medium) return 848;
+    if (width >= AppBreakpoints.compact) return 720;
+    return width;
+  }
+
+  /// 默认单列内容宽度上限（窄屏时的实际值由 [readableMaxFor] 决定）。
+  static const double readableMax = 848;
+
+  /// 带指标/图表的页面可以更宽一些。
+  static const double dashboardMax = 1120;
+
+  /// 是否为宽屏（用侧边导航）。
+  static bool usesRail(double width) => width >= AppBreakpoints.medium;
+
+  /// 是否为紧凑屏（手机）。
+  static bool isCompact(double width) => width < AppBreakpoints.compact;
+}
+
 /// 圆角角色。
 ///
 /// 刻意不做成"一个值用到底"：摘要面需要更圆的轮廓表达"这是主视觉"，

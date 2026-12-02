@@ -238,7 +238,6 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('账户管理'),
-        centerTitle: true,
         actions: [
           IconButton(
             tooltip: '重算余额',
@@ -306,33 +305,31 @@ class _LedgerAccountsViewState extends State<LedgerAccountsView> {
     final active = _activeAccounts;
     final archived = _archivedAccounts;
 
-    return RefreshIndicator(
+    return ResponsiveListView(
       onRefresh: () => _load(showLoading: false),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.pageGutter,
-          AppSpacing.sm,
-          AppSpacing.pageGutter,
-          AppSpacing.xl,
-        ),
-        children: [
-          _buildNetWorthCard(context),
-          const SizedBox(height: 16),
-          for (final kind in AccountKind.values)
-            ..._buildKindSection(
-              context,
-              kind: kind,
-              accounts: active.where((a) => a.kind == kind).toList(),
-            ),
-          const SizedBox(height: 24),
-          _buildRecalculateCard(context),
-          if (archived.isNotEmpty) ...[
-            const SizedBox(height: 24),
-            _buildArchivedSection(context, archived),
-          ],
-        ],
+      maxWidth: AppLayout.readableMax,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.pageGutter,
+        AppSpacing.sm,
+        AppSpacing.pageGutter,
+        AppSpacing.xl,
       ),
+      children: [
+        _buildNetWorthCard(context),
+        const SizedBox(height: 16),
+        for (final kind in AccountKind.values)
+          ..._buildKindSection(
+            context,
+            kind: kind,
+            accounts: active.where((a) => a.kind == kind).toList(),
+          ),
+        const SizedBox(height: 24),
+        _buildRecalculateCard(context),
+        if (archived.isNotEmpty) ...[
+          const SizedBox(height: 24),
+          _buildArchivedSection(context, archived),
+        ],
+      ],
     );
   }
 

@@ -55,6 +55,8 @@ abstract final class AppTheme {
         foregroundColor: colors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
+        // 标题左对齐：宽屏有了侧边导航后，居中标题会与内容列错位。
+        // 手机上也左对齐更符合 Material 3 的默认阅读起点。
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w600,

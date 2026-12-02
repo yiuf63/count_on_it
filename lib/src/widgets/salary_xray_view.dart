@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../design/app_tokens.dart';
+import '../design/ledger_components.dart';
 import 'package:provider/provider.dart';
 
 import '../api/salary_tax_calculator.dart';
@@ -46,43 +49,46 @@ class _SalaryXRayViewState extends State<SalaryXRayView> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('工资透视'), centerTitle: true),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _buildPrivacyBadge(context),
-          const SizedBox(height: 20),
-          _buildIdentitySwitch(context),
-          const SizedBox(height: 16),
-          if (_identity == InsuranceIdentity.employee) ...[
-            _buildInputCard(context),
-          ] else if (_identity == InsuranceIdentity.flexibleEmployment) ...[
-            _buildFlexibleCard(context, vm),
-          ] else ...[
-            _buildResidentCard(context, vm),
-          ],
-          if (_identity == InsuranceIdentity.flexibleEmployment &&
-              vm.flexibleBreakdown != null) ...[
-            const SizedBox(height: 24),
-            _buildFlexibleResult(context, vm.flexibleBreakdown!),
-          ],
-          if (_identity == InsuranceIdentity.resident &&
-              vm.residentBreakdown != null) ...[
-            const SizedBox(height: 24),
-            _buildResidentResult(context, vm.residentBreakdown!),
-          ],
-          if (_identity == InsuranceIdentity.employee && result != null) ...[
-            const SizedBox(height: 24),
-            _buildSpectrum(context, result),
-            const SizedBox(height: 24),
-            _buildSummary(context, result),
+      body: ReadableWidth(
+        maxWidth: AppLayout.readableMax,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            _buildPrivacyBadge(context),
+            const SizedBox(height: 20),
+            _buildIdentitySwitch(context),
             const SizedBox(height: 16),
-            ShareCardLauncher(
-              breakdown: result,
-              child: ShareCard(breakdown: result),
-            ),
+            if (_identity == InsuranceIdentity.employee) ...[
+              _buildInputCard(context),
+            ] else if (_identity == InsuranceIdentity.flexibleEmployment) ...[
+              _buildFlexibleCard(context, vm),
+            ] else ...[
+              _buildResidentCard(context, vm),
+            ],
+            if (_identity == InsuranceIdentity.flexibleEmployment &&
+                vm.flexibleBreakdown != null) ...[
+              const SizedBox(height: 24),
+              _buildFlexibleResult(context, vm.flexibleBreakdown!),
+            ],
+            if (_identity == InsuranceIdentity.resident &&
+                vm.residentBreakdown != null) ...[
+              const SizedBox(height: 24),
+              _buildResidentResult(context, vm.residentBreakdown!),
+            ],
+            if (_identity == InsuranceIdentity.employee && result != null) ...[
+              const SizedBox(height: 24),
+              _buildSpectrum(context, result),
+              const SizedBox(height: 24),
+              _buildSummary(context, result),
+              const SizedBox(height: 16),
+              ShareCardLauncher(
+                breakdown: result,
+                child: ShareCard(breakdown: result),
+              ),
+            ],
+            const SizedBox(height: 32),
           ],
-          const SizedBox(height: 32),
-        ],
+        ),
       ),
     );
   }

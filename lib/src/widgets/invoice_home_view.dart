@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../design/app_tokens.dart';
+import '../design/ledger_components.dart';
 import 'package:provider/provider.dart';
 
 import '../api/database_service.dart';
@@ -25,73 +28,76 @@ class InvoiceHomeView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('看见真税'), centerTitle: true),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _buildPhilosophyCard(context),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: () => _openScanner(context),
-            icon: const Icon(Icons.qr_code_scanner),
-            label: const Text('扫描发票二维码'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => _openTextEntry(context),
-            icon: const Icon(Icons.paste_outlined),
-            label: const Text('粘贴电子发票内容'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ReceiptEstimateView()),
-            ),
-            icon: const Icon(Icons.receipt_outlined),
-            label: const Text('小票估算（粘贴小票内容）'),
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.receipt_long),
-              title: const Text('账单估算'),
-              subtitle: const Text(
-                '导入支付宝/微信账单 CSV，按知识库估算税额区间（非真值）',
+      body: ReadableWidth(
+        maxWidth: AppLayout.readableMax,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            _buildPhilosophyCard(context),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () => _openScanner(context),
+              icon: const Icon(Icons.qr_code_scanner),
+              label: const Text('扫描发票二维码'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
               ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => _openTextEntry(context),
+              icon: const Icon(Icons.paste_outlined),
+              label: const Text('粘贴电子发票内容'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const BillImportView()),
+                MaterialPageRoute(builder: (_) => const ReceiptEstimateView()),
+              ),
+              icon: const Icon(Icons.receipt_outlined),
+              label: const Text('小票估算（粘贴小票内容）'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
               ),
             ),
-          ),
-          if (profiles.isNotEmpty) ...[
             const SizedBox(height: 24),
-            _buildRateProfiles(context, profiles),
-          ],
-          if (kIsWeb) ...[
-            const SizedBox(height: 8),
-            Text(
-              '网页版扫码需要摄像头权限；若无摄像头，可使用粘贴入口。',
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.outline,
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.receipt_long),
+                title: const Text('账单估算'),
+                subtitle: const Text(
+                  '导入支付宝/微信账单 CSV，按知识库估算税额区间（非真值）',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const BillImportView()),
+                ),
               ),
-              textAlign: TextAlign.center,
             ),
+            if (profiles.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _buildRateProfiles(context, profiles),
+            ],
+            if (kIsWeb) ...[
+              const SizedBox(height: 8),
+              Text(
+                '网页版扫码需要摄像头权限；若无摄像头，可使用粘贴入口。',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            const SizedBox(height: 24),
+            _buildTip(context),
           ],
-          const SizedBox(height: 24),
-          _buildTip(context),
-        ],
+        ),
       ),
     );
   }

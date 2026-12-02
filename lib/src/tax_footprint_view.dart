@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'design/app_tokens.dart';
+import 'design/ledger_components.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -26,66 +29,69 @@ class TaxFootprintView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('纳税足迹'), centerTitle: true),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _buildHeadline(context, vm),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.public_outlined),
-              title: const Text('全国税收计数器'),
-              subtitle: const Text('看看全国今天已收了多少间接税'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const TaxCounterView()),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.account_balance_outlined),
-              title: const Text('直接税申报'),
-              subtitle: Text(
-                vm.directTaxEntries.isEmpty
-                    ? '房产税、车辆购置税、契税等，自己知道的都可以记'
-                    : '已申报 ${vm.directTaxEntries.length} 笔 · '
-                        '¥${vm.directTaxSummaryFor().totalYuanText}',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const DirectTaxView()),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          if (breakdown != null) ...[
-            _buildSalarySection(context, vm),
+      body: ReadableWidth(
+        maxWidth: AppLayout.readableMax,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            _buildHeadline(context, vm),
             const SizedBox(height: 12),
-            ShareCardLauncher(
-              breakdown: breakdown,
-              child: ShareCard(breakdown: breakdown),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.public_outlined),
+                title: const Text('全国税收计数器'),
+                subtitle: const Text('看看全国今天已收了多少间接税'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const TaxCounterView()),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.account_balance_outlined),
+                title: const Text('直接税申报'),
+                subtitle: Text(
+                  vm.directTaxEntries.isEmpty
+                      ? '房产税、车辆购置税、契税等，自己知道的都可以记'
+                      : '已申报 ${vm.directTaxEntries.length} 笔 · '
+                          '¥${vm.directTaxSummaryFor().totalYuanText}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const DirectTaxView()),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
+            if (breakdown != null) ...[
+              _buildSalarySection(context, vm),
+              const SizedBox(height: 12),
+              ShareCardLauncher(
+                breakdown: breakdown,
+                child: ShareCard(breakdown: breakdown),
+              ),
+              const SizedBox(height: 24),
+            ],
+            if (vm.flexibleBreakdown != null) ...[
+              _buildFlexibleSection(context, vm.flexibleBreakdown!),
+              const SizedBox(height: 24),
+            ],
+            if (vm.residentBreakdown != null) ...[
+              _buildResidentSection(context, vm.residentBreakdown!),
+              const SizedBox(height: 24),
+            ],
+            _buildInvoiceSection(context, records, vm.deleteTaxRecord),
+            if (vm.billSummary != null) ...[
+              const SizedBox(height: 24),
+              _buildBillEstimateSection(context, vm.billSummary!),
+            ],
+            const SizedBox(height: 32),
           ],
-          if (vm.flexibleBreakdown != null) ...[
-            _buildFlexibleSection(context, vm.flexibleBreakdown!),
-            const SizedBox(height: 24),
-          ],
-          if (vm.residentBreakdown != null) ...[
-            _buildResidentSection(context, vm.residentBreakdown!),
-            const SizedBox(height: 24),
-          ],
-          _buildInvoiceSection(context, records, vm.deleteTaxRecord),
-          if (vm.billSummary != null) ...[
-            const SizedBox(height: 24),
-            _buildBillEstimateSection(context, vm.billSummary!),
-          ],
-          const SizedBox(height: 32),
-        ],
+        ),
       ),
     );
   }

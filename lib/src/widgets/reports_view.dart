@@ -267,27 +267,26 @@ class _ReportsViewState extends State<ReportsView> {
       end: range.end,
     );
 
-    return RefreshIndicator(
+    // 宽屏时内容限宽居中；报表比表单可以宽一些（有图表和分类明细）。
+    return ResponsiveListView(
       onRefresh: () => _load(showLoading: false),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-        children: [
-          _buildRangeSelector(context, range),
-          const SizedBox(height: 16),
-          _buildOverviewCard(context, flow),
-          const SizedBox(height: 16),
-          _buildCategoryShareCard(context, level1),
-          const SizedBox(height: 16),
-          _buildTrendCard(context, trend),
-          const SizedBox(height: 16),
-          _buildDetailCard(context, detail),
-          const SizedBox(height: 16),
-          _buildTagCard(context, tags),
-          const SizedBox(height: 16),
-          _buildDailyCard(context, range, daily),
-        ],
+      maxWidth: AppLayout.dashboardMax,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.pageGutter,
+        AppSpacing.xs,
+        AppSpacing.pageGutter,
+        AppSpacing.xxl,
       ),
+      children: [
+        _buildRangeSelector(context, range),
+        const SizedBox(height: AppSpacing.md),
+        _buildOverviewCard(context, flow),
+        _buildCategoryShareCard(context, level1),
+        _buildTrendCard(context, trend),
+        _buildDetailCard(context, detail),
+        _buildTagCard(context, tags),
+        _buildDailyCard(context, range, daily),
+      ],
     );
   }
 

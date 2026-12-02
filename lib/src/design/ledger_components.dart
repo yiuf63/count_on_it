@@ -399,3 +399,104 @@ class LedgerEmptyState extends StatelessWidget {
     );
   }
 }
+
+/// 内容限宽容器。
+///
+/// ## 为什么需要
+///
+/// 宽屏上 Flutter 默认把 `ListView` 的 children 撑满可用宽度。
+/// 记账主页在 1440px 下每一行横跨整屏、摘要面上的指标格被拉成
+/// 三条极长的横条 —— 视觉上是排版事故，实测截图确认。
+///
+/// 这个容器把内容限制在 [maxWidth] 内并水平居中，多出来的空间
+/// 变成留白。窄屏上行为完全不变。
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({
+    super.key,
+    required this.child,
+    this.maxWidth = AppLayout.readableMax,
+    // 左对齐而不是居中：AppBar 标题与返回按钮贴左边，
+    // 内容列居中会在宽屏上与标题轴线错开（实测设置页标题在左、
+    // 内容飘到中间）。
+    this.alignment = Alignment.topLeft,
+  });
+
+  final Widget child;
+  final double maxWidth;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    // 宽度上限随可用宽度变化，避免在断点前一刻内容几乎铺满。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final limit =
+            AppLayout.readableMaxFor(constraints.maxWidth).clamp(0.0, maxWidth);
+        return Align(
+          alignment: alignment,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: limit),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 把 [ListView] 的 padding 与内容限宽一起处理。
+///
+/// 直接在 `ListView.padding` 上写左右边距在宽屏下不够——边距固定、
+/// 内容仍会随窗口变宽。这个包装在宽屏时自动补足水平留白，
+/// 让内容列保持可读宽度。
+class ResponsiveListView extends StatelessWidget {
+  const ResponsiveListView({
+    super.key,
+    required this.children,
+    this.maxWidth = AppLayout.dashboardMax,
+    this.padding = const EdgeInsets.fromLTRB(
+      AppSpacing.pageGutter,
+      AppSpacing.sm,
+      AppSpacing.pageGutter,
+      AppSpacing.scrollBottomInset,
+    ),
+    this.onRefresh,
+  });
+
+  final List<Widget> children;
+  final double maxWidth;
+  final EdgeInsets padding;
+  final Future<void> Function()? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = LayoutBuilder(
+      builder: (context, constraints) {
+        // 宽屏时把多出来的宽度折成左右留白，内容列不超过 maxWidth。
+        //
+        // 留白的分配：左侧只补到 padding.left，其余全部给右侧。
+        // 原因——AppBar 标题和返回按钮都贴左边，内容列如果整体居中，
+        // 左边距会远大于标题起点，读起来内容像"飘"在中间（实测 1440px 下
+        // 左侧 435px、右侧 332px，明显偏右）。左对齐后视觉轴线才成立。
+        final limit =
+            AppLayout.readableMaxFor(constraints.maxWidth).clamp(0.0, maxWidth);
+        final extra =
+            (constraints.maxWidth - limit).clamp(0.0, double.infinity);
+        final effective = EdgeInsets.fromLTRB(
+          padding.left,
+          padding.top,
+          padding.right + extra,
+          padding.bottom,
+        );
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: effective,
+          children: children,
+        );
+      },
+    );
+
+    if (onRefresh == null) return content;
+    return RefreshIndicator(onRefresh: onRefresh!, child: content);
+  }
+}
